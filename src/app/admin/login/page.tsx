@@ -55,9 +55,9 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2.5">
-          <div className="inline-flex items-center gap-2.5 bg-haven-primary px-3.5 py-1.5 rounded-haven-lg shadow-haven-md border border-white/10">
-            <div className="w-7 h-7 rounded-haven-md bg-haven-accent flex items-center justify-center text-haven-primary font-bold">
-              <BookOpen size={16} />
+          <div className="inline-flex items-center gap-2.5 bg-[#171b26] px-4 py-2 rounded-haven-lg shadow-haven-md border border-white/10">
+            <div className="w-8 h-8 rounded-lg bg-[#221f1d] text-[#e2b755] border border-[#e2b755]/30 flex items-center justify-center font-extrabold text-xs tracking-wider uppercase shadow-xs">
+              ML
             </div>
             <span className="font-bold text-sm tracking-tight text-white">
               MYTHOS LANE CMS

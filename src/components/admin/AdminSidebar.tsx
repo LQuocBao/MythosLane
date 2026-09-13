@@ -73,15 +73,15 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
     >
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center justify-between border-b border-white/10 shrink-0">
-        <Link href="/admin/dashboard" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-haven-md bg-haven-accent flex items-center justify-center text-haven-primary font-bold">
-            <BookOpen size={18} />
+        <Link href="/admin/dashboard" className="flex items-center gap-2.5 group">
+          <div className="w-8 h-8 rounded-lg bg-[#221f1d] text-[#e2b755] border border-[#e2b755]/30 flex items-center justify-center font-extrabold text-xs tracking-wider uppercase transition-transform group-hover:scale-105 shadow-xs shrink-0">
+            ML
           </div>
           <div className="flex flex-col">
             <span className="font-bold text-sm tracking-tight text-white leading-none">
               MYTHOS LANE
             </span>
-            <span className="text-[9px] uppercase font-bold tracking-widest text-haven-accent leading-tight mt-0.5">
+            <span className="text-[9px] uppercase font-bold tracking-widest text-[#e2b755] leading-tight mt-0.5">
               Editorial CMS
             </span>
           </div>
