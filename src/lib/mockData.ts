@@ -125,10 +125,10 @@ export const adminSiteSettings: SiteSettings = {
 };
 
 export const adminAdSettings: AdSettings = {
-  adsenseClientId: "ca-pub-9281726481029384",
+  adsenseClientId: "ca-pub-3708236911757638",
   enableAutoAds: true,
-  adsTxtContent: "google.com, pub-9281726481029384, DIRECT, f08c47fec0942fa0",
-  globalHeaderScript: "<!-- Google AdSense / Header Script Tag -->\n<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9281726481029384\" crossorigin=\"anonymous\"></script>",
+  adsTxtContent: "google.com, pub-3708236911757638, DIRECT, f08c47fec0942fa0",
+  globalHeaderScript: "<!-- Google AdSense / Header Script Tag -->\n<script async src=\"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3708236911757638\" crossorigin=\"anonymous\"></script>",
   slots: [
     {
       id: "slot-header",

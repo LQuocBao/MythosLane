@@ -103,6 +103,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Google AdSense Script for Site Verification & Auto Ads */}
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3708236911757638"
+          crossOrigin="anonymous"
+        />
         {/* Global JSON-LD Schemas for Googlebot */}
         <script
           type="application/ld+json"
