@@ -1,21 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { X, Volume2, VolumeX, Maximize2, Play, ExternalLink } from 'lucide-react';
-import clsx from 'clsx';
 import { getStoredAdSettings } from '@/lib/store';
 
 export const FloatingStickyAd: React.FC = () => {
-  const [closed, setClosed] = useState(false);
-  const [minimized, setMinimized] = useState(false);
-  const [muted, setMuted] = useState(true);
   const [enabled, setEnabled] = useState(true);
 
   useEffect(() => {
     try {
       const settings = getStoredAdSettings();
-      const slot = settings.slots.find(
+      const slot = settings?.slots?.find(
         (s) => s.id === 'slot-floating-sticky' || s.placement === 'floating_sticky'
       );
       if (slot && slot.enabled === false) {
@@ -24,7 +18,9 @@ export const FloatingStickyAd: React.FC = () => {
     } catch {}
   }, []);
 
-  // Render real custom HTML if provided in Admin settings and not a demo string
+  if (!enabled) return null;
+
+  // Render real custom HTML if configured in Admin settings
   try {
     const settings = getStoredAdSettings();
     const slot = settings?.slots?.find(
@@ -40,7 +36,5 @@ export const FloatingStickyAd: React.FC = () => {
     }
   } catch {}
 
-  // Remove demo floating ad completely as requested by user
   return null;
 };
-

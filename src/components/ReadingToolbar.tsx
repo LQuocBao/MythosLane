@@ -11,6 +11,7 @@ import {
   BookmarkCheck,
   Type,
 } from "lucide-react";
+import { isStoryBookmarked, toggleStoryBookmark } from "@/lib/store";
 
 interface ReadingToolbarProps {
   storyTitle: string;
@@ -52,34 +53,12 @@ export default function ReadingToolbar({
   }, []);
 
   useEffect(() => {
-    // Check saved bookmarks
-    try {
-      const bookmarks = JSON.parse(
-        localStorage.getItem("aussie_bookmarks") || "[]"
-      );
-      setIsBookmarked(bookmarks.includes(storySlug));
-    } catch {
-      // ignore
-    }
+    setIsBookmarked(isStoryBookmarked(storySlug));
   }, [storySlug]);
 
   const toggleBookmark = () => {
-    try {
-      const bookmarks: string[] = JSON.parse(
-        localStorage.getItem("aussie_bookmarks") || "[]"
-      );
-      let updated: string[];
-      if (bookmarks.includes(storySlug)) {
-        updated = bookmarks.filter((id) => id !== storySlug);
-        setIsBookmarked(false);
-      } else {
-        updated = [...bookmarks, storySlug];
-        setIsBookmarked(true);
-      }
-      localStorage.setItem("aussie_bookmarks", JSON.stringify(updated));
-    } catch {
-      // ignore
-    }
+    const next = toggleStoryBookmark(storySlug);
+    setIsBookmarked(next);
   };
 
   const cycleFontSize = () => {

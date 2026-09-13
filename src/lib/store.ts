@@ -21,23 +21,40 @@ import {
 } from "@/types/admin";
 
 const STORAGE_KEYS = {
-  STORIES: "aussie_novel_stories_v1",
-  SERIES: "aussie_novel_series_v1",
-  CATEGORIES: "aussie_novel_categories_v1",
-  COMMENTS: "aussie_novel_comments_v1",
-  REPORTS: "aussie_novel_reports_v1",
-  SETTINGS: "aussie_novel_settings_v1",
-  USERS: "aussie_novel_users_v1",
-  ADS: "aussie_novel_ads_v1",
-  BOOKMARKS: "aussie_bookmarks",
-  LIKES: "aussie_story_likes",
-  ADMIN_SESSION: "aussie_admin_session",
+  STORIES: "mythos_stories_v1",
+  SERIES: "mythos_series_v1",
+  CATEGORIES: "mythos_categories_v1",
+  COMMENTS: "mythos_comments_v1",
+  REPORTS: "mythos_reports_v1",
+  SETTINGS: "mythos_settings_v1",
+  USERS: "mythos_users_v1",
+  ADS: "mythos_ads_v1",
+  BOOKMARKS: "mythos_bookmarks",
+  LIKES: "mythos_story_likes",
+  ADMIN_SESSION: "mythos_admin_session",
+};
+
+const LEGACY_KEY_MAP: Record<string, string> = {
+  mythos_stories_v1: "aussie_novel_stories_v1",
+  mythos_series_v1: "aussie_novel_series_v1",
+  mythos_categories_v1: "aussie_novel_categories_v1",
+  mythos_comments_v1: "aussie_novel_comments_v1",
+  mythos_reports_v1: "aussie_novel_reports_v1",
+  mythos_settings_v1: "aussie_novel_settings_v1",
+  mythos_users_v1: "aussie_novel_users_v1",
+  mythos_ads_v1: "aussie_novel_ads_v1",
+  mythos_bookmarks: "aussie_bookmarks",
+  mythos_story_likes: "aussie_story_likes",
+  mythos_admin_session: "aussie_admin_session",
 };
 
 function safeGetItem<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = localStorage.getItem(key);
+    let raw = localStorage.getItem(key);
+    if (!raw && LEGACY_KEY_MAP[key]) {
+      raw = localStorage.getItem(LEGACY_KEY_MAP[key]);
+    }
     if (!raw) return fallback;
     return JSON.parse(raw) as T;
   } catch (err) {
@@ -50,7 +67,8 @@ function safeSetItem<T>(key: string, value: T): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
-    // Dispatch custom storage event for in-tab reactive updates
+    // Dispatch custom storage events for reactive updates across components
+    window.dispatchEvent(new CustomEvent("mythos_storage_updated", { detail: { key } }));
     window.dispatchEvent(new CustomEvent("aussie_storage_updated", { detail: { key } }));
   } catch (err) {
     console.warn(`Failed to set localStorage key ${key}`, err);

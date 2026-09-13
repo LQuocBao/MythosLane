@@ -43,3 +43,9 @@ next-env.d.ts
 # legacy subfolder
 /StoryNovel/
 
+# local database files
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+

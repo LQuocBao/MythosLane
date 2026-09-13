@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Clock, BookOpen } from "lucide-react";
+import { Clock } from "lucide-react";
 import type { Story } from "@/types/story";
 
 interface StoryCardProps {
