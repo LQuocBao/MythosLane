@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Series } from "@/types/story";
-import { getStoredSeries, deleteSeries, getStoredCategories } from "@/lib/store";
+import { getStoredSeries, saveSeries, deleteSeries, getStoredCategories } from "@/lib/store";
 import { AdminCategory } from "@/types/admin";
 import { Plus, Search, Edit3, Trash2, Eye, Layers } from "lucide-react";
 
@@ -76,6 +76,20 @@ export default function AdminSeriesPage() {
     }
   };
 
+  const handleToggleStatus = async (item: Series) => {
+    const newStatus = item.status === "Completed" ? "Ongoing" : "Completed";
+    const updated: Series = { ...item, status: newStatus as "Ongoing" | "Completed" };
+    saveSeries(updated);
+    setSeriesList(seriesList.map((s) => (s.id === item.id ? updated : s)));
+    try {
+      await fetch(`/api/series/${item.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+    } catch {}
+  };
+
   const columns: Column<Series>[] = [
     {
       key: "title",
@@ -138,14 +152,25 @@ export default function AdminSeriesPage() {
     },
     {
       key: "status",
-      header: "Status",
+      header: "Status (Click to toggle)",
       render: (item) => (
-        <Badge
-          variant={item.status === "Completed" ? "success" : "accent"}
-          size="sm"
+        <button
+          type="button"
+          onClick={() => handleToggleStatus(item)}
+          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer ${
+            item.status === "Completed"
+              ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300"
+              : "bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-300"
+          }`}
+          title={`Click to switch to ${item.status === "Completed" ? "Ongoing" : "Completed"}`}
         >
-          {item.status}
-        </Badge>
+          <span
+            className={`w-2 h-2 rounded-full ${
+              item.status === "Completed" ? "bg-emerald-600" : "bg-blue-600 animate-pulse"
+            }`}
+          />
+          <span>{item.status}</span>
+        </button>
       ),
     },
   ];

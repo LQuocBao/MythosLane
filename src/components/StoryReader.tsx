@@ -583,10 +583,10 @@ export default function StoryReader({ story }: StoryReaderProps) {
 
 
 
-        {/* Next / Previous Chapter Navigation Bar */}
-        {(story.nextChapter || story.prevChapter) && (
+        {/* Next / Previous Chapter Navigation Bar & Series Finale */}
+        {(story.nextChapter || story.prevChapter || story.seriesTitle) && (
           <div className="my-8 space-y-4">
-            {story.nextChapter && (
+            {story.nextChapter ? (
               <div className="p-5 bg-gradient-to-r from-blue-900 via-indigo-950 to-blue-900 rounded-2xl text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-blue-800 animate-fadeIn">
                 <div className="space-y-1 text-center sm:text-left">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-blue-300 bg-blue-800/60 px-2.5 py-0.5 rounded-full inline-block">
@@ -604,7 +604,38 @@ export default function StoryReader({ story }: StoryReaderProps) {
                   <span>→</span>
                 </Link>
               </div>
-            )}
+            ) : story.seriesTitle ? (
+              <div className="p-5 bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 rounded-2xl text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-emerald-700/60 animate-fadeIn">
+                <div className="space-y-1 text-center sm:text-left">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300 bg-emerald-800/60 px-2.5 py-0.5 rounded-full inline-block">
+                    Series Concluded • Latest Chapter
+                  </span>
+                  <h4 className="text-sm sm:text-base font-extrabold text-white leading-snug">
+                    You have finished the latest chapter of &ldquo;{story.seriesTitle}&rdquo;!
+                  </h4>
+                  <p className="text-xs text-neutral-300">
+                    Explore more serialized sagas or return to the series overview.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {story.seriesSlug && (
+                    <Link
+                      href={`/series/${story.seriesSlug}`}
+                      className="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-full transition-colors border border-white/20"
+                    >
+                      Series Index
+                    </Link>
+                  )}
+                  <Link
+                    href="/series"
+                    className="bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs px-5 py-2.5 rounded-full shadow-lg transition-all active:scale-95 flex items-center gap-1.5 uppercase tracking-wider"
+                  >
+                    <span>More Series</span>
+                    <span>→</span>
+                  </Link>
+                </div>
+              </div>
+            ) : null}
 
             {story.prevChapter && (
               <div className="flex justify-start">
