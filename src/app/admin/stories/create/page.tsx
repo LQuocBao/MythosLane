@@ -59,11 +59,10 @@ function StoryFormContent() {
 
   const [existingStory, setExistingStory] = useState<Story | null>(null);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [availableStories, setAvailableStories] = useState<Story[]>([]);
 
   // Core fields
-  const [featuredImageUrl, setFeaturedImageUrl] = useState(
-    ""
-  );
+  const [featuredImageUrl, setFeaturedImageUrl] = useState("");
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("drama");
@@ -76,8 +75,64 @@ function StoryFormContent() {
   const [wordCount, setWordCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Load categories dynamically from DB and store
+  const POPULAR_TAGS = [
+    "Drama",
+    "Outback",
+    "Family",
+    "Emotional",
+    "Mystery",
+    "Heartwarming",
+    "Rural Life",
+    "Inspiring",
+    "Australian",
+  ];
+
+  const handleAddTag = (tagToAdd: string) => {
+    const currentTags = tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (!currentTags.includes(tagToAdd)) {
+      const updated = [...currentTags, tagToAdd].join(", ");
+      setTags(updated);
+    }
+  };
+
+  const handleAutoGenerateTags = () => {
+    const catObj = categories.find((c) => c.slug === selectedCategory);
+    const autoList: string[] = [];
+    if (catObj?.name) autoList.push(catObj.name);
+    if (title.trim()) {
+      const words = title
+        .replace(/[^a-zA-Z0-9\s]/g, "")
+        .split(/\s+/)
+        .filter((w) => w.length > 3)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      words.slice(0, 3).forEach((w) => {
+        if (!autoList.includes(w)) autoList.push(w);
+      });
+    }
+    if (!autoList.includes("Australian")) autoList.push("Australian");
+    setTags(autoList.join(", "));
+  };
+
+  // Load categories and available stories dynamically
   useEffect(() => {
+    const storedStories = getStoredStories();
+    setAvailableStories(storedStories);
+    fetch("/api/stories?limit=100")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.stories) && data.stories.length > 0) {
+          setAvailableStories((prev) => {
+            const dbIds = new Set(data.stories.map((s: Story) => s.id));
+            const uniqueLocal = prev.filter((s) => !dbIds.has(s.id));
+            return [...data.stories, ...uniqueLocal];
+          });
+        }
+      })
+      .catch(() => {});
+
     const stored = getStoredCategories();
     if (stored && stored.length > 0) {
       setCategories(stored);
@@ -193,6 +248,15 @@ function StoryFormContent() {
     const paragraphs = extractParagraphs(contentHtml);
     const categoryObj = categories.find((c) => c.slug === selectedCategory);
 
+    const parsedTags = tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const finalTags =
+      parsedTags.length > 0
+        ? parsedTags
+        : [categoryObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama")];
+
     const storyToSave: Story = {
       id: existingStory?.id || storyId || `story-${Date.now()}`,
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -220,7 +284,7 @@ function StoryFormContent() {
           paragraphs: paragraphs.length > 0 ? paragraphs : ["Story content..."],
         },
       ],
-      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      tags: finalTags,
       viewsCount: existingStory?.viewsCount || 120,
       likesCount: existingStory?.likesCount || 15,
       sharesCount: existingStory?.sharesCount || 3,
@@ -432,48 +496,91 @@ function StoryFormContent() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                    Tags (comma separated)
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-xs font-semibold text-[#1e293b]">
+                      Tags (Optional)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAutoGenerateTags}
+                      className="text-[11px] font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 hover:underline cursor-pointer"
+                      title="Auto-generate tags based on Category and Title"
+                    >
+                      <span>⚡ Auto Generate</span>
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={tags}
                     onChange={(e) => setTags(e.target.value)}
-                    placeholder="Drama, Outback, Mystery"
+                    placeholder="e.g. Drama, Outback, Mystery"
                     className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                   />
+                  {/* Tag Suggestions pills */}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[10px] text-[#94a3b8] font-medium">Suggestions:</span>
+                    {POPULAR_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleAddTag(tag)}
+                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#f1f5f9] hover:bg-blue-50 text-[#475569] hover:text-blue-600 border border-[#e2e8f0] transition-colors cursor-pointer"
+                      >
+                        + {tag}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
               {/* Chapter Sequencing Connections */}
               <div className="pt-2 border-t border-[#e2e8f0]">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-2">
-                  Chapter Sequencing (Optional)
-                </p>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                    Chapter Sequencing (Optional)
+                  </p>
+                  <span className="text-[10px] text-[#94a3b8]">
+                    Only for multi-part series
+                  </span>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#64748b] mb-1">
-                      Previous Chapter Slug
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                      Previous Chapter
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={prevChapter}
                       onChange={(e) => setPrevChapter(e.target.value)}
-                      placeholder="e.g. chapter-1-slug"
-                      className="w-full bg-[#f8f9fa] border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
+                      className="w-full bg-white border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer truncate"
+                    >
+                      <option value="">None (Standalone story / No previous chapter)</option>
+                      {availableStories
+                        .filter((s) => s.id !== (existingStory?.id || storyId))
+                        .map((s) => (
+                          <option key={s.id} value={s.slug}>
+                            {s.title} ({s.category})
+                          </option>
+                        ))}
+                    </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#64748b] mb-1">
-                      Next Chapter Slug
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                      Next Chapter
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={nextChapter}
                       onChange={(e) => setNextChapter(e.target.value)}
-                      placeholder="e.g. chapter-3-slug"
-                      className="w-full bg-[#f8f9fa] border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
-                    />
+                      className="w-full bg-white border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer truncate"
+                    >
+                      <option value="">None (Standalone story / No next chapter)</option>
+                      {availableStories
+                        .filter((s) => s.id !== (existingStory?.id || storyId))
+                        .map((s) => (
+                          <option key={s.id} value={s.slug}>
+                            {s.title} ({s.category})
+                          </option>
+                        ))}
+                    </select>
                   </div>
                 </div>
               </div>
