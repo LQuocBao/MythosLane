@@ -51,20 +51,18 @@ function StoryFormContent() {
 
   // Core fields
   const [featuredImageUrl, setFeaturedImageUrl] = useState(
-    "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1200&auto=format&fit=crop"
+    ""
   );
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("drama");
-  const [tags, setTags] = useState("Drama, Outback, Mystery");
+  const [tags, setTags] = useState("");
   const [prevChapter, setPrevChapter] = useState("");
   const [nextChapter, setNextChapter] = useState("");
-  const [contentHtml, setContentHtml] = useState(
-    "<p>It hurt, so he stopped. Standing on the crumbling sandstone ledge at sunrise, his grip loosened around her wrist so gently it felt like rain touching stone.</p><p>Josie stared at his calloused fingers. The frost was still biting into the mountain air, turning their breath into white ribbons against the gum trees.</p><p>'Why here, Callum?' she asked, her voice smaller than the eucalyptus wind. 'Why did you bring me all the way to the edge of the world just to say goodbye?'</p>"
-  );
+  const [contentHtml, setContentHtml] = useState("");
 
   const [saved, setSaved] = useState(false);
-  const [wordCount, setWordCount] = useState(62);
+  const [wordCount, setWordCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Load existing story data if editing
@@ -305,13 +303,19 @@ function StoryFormContent() {
 
                 {/* Image Preview */}
                 <div className="relative w-full aspect-video rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0]">
-                  <Image
-                    src={featuredImageUrl}
-                    alt="Featured Image Preview"
-                    fill
-                    className="object-cover"
-                    sizes="400px"
-                  />
+                  {featuredImageUrl ? (
+                    <Image
+                      src={featuredImageUrl}
+                      alt="Featured Image Preview"
+                      fill
+                      className="object-cover"
+                      sizes="400px"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-neutral-400">
+                      Paste an image URL or upload a file to preview
+                    </div>
+                  )}
                   <span className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded">
                     Aspect 16:9
                   </span>

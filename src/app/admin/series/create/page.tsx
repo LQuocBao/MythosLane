@@ -35,15 +35,12 @@ function SeriesFormContent() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
-  const [categorySlug, setCategorySlug] = useState("outback-farm");
+  const [categorySlug, setCategorySlug] = useState("");
   const [status, setStatus] = useState<"Ongoing" | "Completed">("Ongoing");
   const [coverImage, setCoverImage] = useState(
-    "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop"
+    ""
   );
-  const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>([
-    "story-2",
-    "story-3",
-  ]);
+  const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>([]);
 
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
