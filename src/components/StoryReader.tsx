@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,31 +10,57 @@ import {
   Flag,
   X,
   Check,
+  Volume2,
+  VolumeX,
+  Pause,
+  Play,
+  Bookmark,
+  BookmarkCheck,
+  Share2,
+  Heart,
+  Type,
+  Layers,
 } from "lucide-react";
 import { STORIES } from "@/data/stories";
 import type { Story } from "@/types/story";
 import { DemoAdSlot } from "@/components/ads/DemoAdSlot";
 import { FloatingStickyAd } from "@/components/ads/FloatingStickyAd";
+import {
+  getStoredComments,
+  saveComment,
+  saveReport,
+  getStoryLikes,
+  toggleStoryLike,
+  isStoryBookmarked,
+  toggleStoryBookmark,
+} from "@/lib/store";
+import { AdminComment } from "@/types/admin";
 
 interface StoryReaderProps {
   story: Story;
 }
 
-interface CommentItem {
-  id: string;
-  author: string;
-  date: string;
-  text: string;
-}
-
 export default function StoryReader({ story }: StoryReaderProps) {
   const router = useRouter();
 
-  // Multi-part reading state
-  const [visiblePartsCount, setVisiblePartsCount] = useState(1);
+
+
+  // Reading appearance preferences
+  const [fontSize, setFontSize] = useState<"sm" | "md" | "lg">("md");
+  const [fontFamily, setFontFamily] = useState<"serif" | "sans">("serif");
+
+  // TTS Speech Synthesis State
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [isAudioPaused, setIsAudioPaused] = useState(false);
+  const speechUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // Likes & Bookmarks State
+  const [likesCount, setLikesCount] = useState(story.likesCount || 0);
+  const [isLiked, setIsLiked] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
 
   // Comments state
-  const [comments, setComments] = useState<CommentItem[]>([]);
+  const [comments, setComments] = useState<AdminComment[]>([]);
   const [commentText, setCommentText] = useState("");
   const [guestName, setGuestName] = useState("Guest");
   const [isChangingName, setIsChangingName] = useState(false);
@@ -45,6 +71,14 @@ export default function StoryReader({ story }: StoryReaderProps) {
   const [reportReason, setReportReason] = useState("Inappropriate content");
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
+  // Notification toast
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 2500);
+  };
+
   // Find next story for seamless continuous reading
   const currentStoryIndex = STORIES.findIndex((s) => s.id === story.id);
   const nextStory =
@@ -52,7 +86,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
       ? STORIES[currentStoryIndex + 1]
       : STORIES[0];
 
-  // Load guest name and comments from localStorage
+  // Load persisted user preferences and data on mount
   useEffect(() => {
     try {
       const savedName = localStorage.getItem("aussie_guest_name");
@@ -63,27 +97,137 @@ export default function StoryReader({ story }: StoryReaderProps) {
         setNameInput("Guest");
       }
 
-      const savedComments = JSON.parse(
-        localStorage.getItem(`aussie_comments_${story.slug}`) || "[]"
-      );
-      setComments(savedComments);
+      // Load comments for this story
+      const storedComments = getStoredComments(story.slug);
+      setComments(storedComments);
+
+      // Load likes status
+      const likes = getStoryLikes(story.id, story.likesCount || 0);
+      setLikesCount(likes.count);
+      setIsLiked(likes.userLiked);
+
+      // Load bookmark status
+      setIsBookmarked(isStoryBookmarked(story.slug));
     } catch {
       // ignore
     }
-  }, [story.slug]);
+  }, [story.id, story.slug, story.likesCount]);
 
-  const handleContinueReading = () => {
-    if (visiblePartsCount < story.parts.length) {
-      // Reveal the next part of this story and scroll smoothly
-      setVisiblePartsCount((prev) => prev + 1);
-      setTimeout(() => {
-        window.scrollBy({ top: 380, behavior: "smooth" });
-      }, 100);
-    } else if (nextStory) {
-      // Navigates to the next story in the feed
-      router.push(`/story/${nextStory.slug}`);
+  // Clean up speech synthesis on component unmount
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // Web Speech API Narrator Handler
+  const handleToggleAudio = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      showToast("Speech synthesis is not supported on this browser.");
+      return;
+    }
+
+    const synth = window.speechSynthesis;
+
+    if (isPlayingAudio) {
+      if (isAudioPaused) {
+        synth.resume();
+        setIsAudioPaused(false);
+      } else {
+        synth.pause();
+        setIsAudioPaused(true);
+      }
+    } else {
+      synth.cancel();
+
+      // Collect text from story parts
+      const textToRead = story.parts
+        .map((p) => p.paragraphs.join(" "))
+        .join(" ");
+
+      const utterance = new SpeechSynthesisUtterance(
+        `${story.title}. ${textToRead}`
+      );
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+
+      // Select natural English voice if available
+      const voices = synth.getVoices();
+      const enVoice =
+        voices.find((v) => v.lang.includes("en-AU")) ||
+        voices.find((v) => v.lang.includes("en-GB")) ||
+        voices.find((v) => v.lang.includes("en-US"));
+      if (enVoice) {
+        utterance.voice = enVoice;
+      }
+
+      utterance.onend = () => {
+        setIsPlayingAudio(false);
+        setIsAudioPaused(false);
+      };
+
+      utterance.onerror = () => {
+        setIsPlayingAudio(false);
+        setIsAudioPaused(false);
+      };
+
+      speechUtteranceRef.current = utterance;
+      synth.speak(utterance);
+      setIsPlayingAudio(true);
+      setIsAudioPaused(false);
+      showToast("Audio narration started.");
     }
   };
+
+  const handleStopAudio = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsPlayingAudio(false);
+    setIsAudioPaused(false);
+  };
+
+  const handleLikeStory = () => {
+    const res = toggleStoryLike(story.id, story.likesCount || 0);
+    setLikesCount(res.count);
+    setIsLiked(res.userLiked);
+    if (res.userLiked) {
+      showToast("Liked! Thank you for supporting Australian writers.");
+    }
+  };
+
+  const handleToggleBookmark = () => {
+    const bookmarked = toggleStoryBookmark(story.slug);
+    setIsBookmarked(bookmarked);
+    showToast(bookmarked ? "Story saved to your reading list!" : "Removed from reading list.");
+  };
+
+  const handleShare = async () => {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: story.title,
+          text: story.excerpt,
+          url: window.location.href,
+        });
+      } catch {
+        // User dismissed
+      }
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href);
+      showToast("Story link copied to clipboard!");
+    }
+  };
+
+  const cycleFontSize = () => {
+    if (fontSize === "sm") setFontSize("md");
+    else if (fontSize === "md") setFontSize("lg");
+    else setFontSize("sm");
+  };
+
+
 
   const handleSaveName = () => {
     const trimmed = nameInput.trim() || "Guest";
@@ -99,43 +243,78 @@ export default function StoryReader({ story }: StoryReaderProps) {
   const handlePostComment = () => {
     if (!commentText.trim()) return;
 
-    const newComment: CommentItem = {
-      id: `comment-${Date.now()}`,
-      author: guestName,
-      date: "Just now",
+    const commentData = {
       text: commentText.trim(),
+      storySlug: story.slug,
+      storyTitle: story.title,
+      author: guestName,
+      status: "Approved" as const,
     };
 
-    const updated = [newComment, ...comments];
-    setComments(updated);
+    const newComment = saveComment(commentData);
+    setComments([newComment, ...comments]);
     setCommentText("");
+    showToast("Comment posted!");
 
-    try {
-      localStorage.setItem(
-        `aussie_comments_${story.slug}`,
-        JSON.stringify(updated)
-      );
-    } catch {
-      // ignore
-    }
+    fetch("/api/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(commentData),
+    }).catch(() => {});
   };
 
   const handleSendReport = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const reportData = {
+      storySlug: story.slug,
+      storyTitle: story.title,
+      reason: reportReason,
+      reporterName: guestName,
+      status: "Open" as const,
+      priority: "Medium" as const,
+    };
+
+    saveReport(reportData);
+
+    fetch("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(reportData),
+    }).catch(() => {});
+
     setReportSubmitted(true);
     setTimeout(() => {
       setIsReportOpen(false);
       setReportSubmitted(false);
-    }, 1800);
+      showToast("Report submitted to editorial team.");
+    }, 1500);
   };
 
-  // Slice visible parts
-  const displayedParts = story.parts.slice(0, visiblePartsCount);
-  const isLastPart = visiblePartsCount >= story.parts.length;
+  // All story parts displayed continuously
+  const displayedParts = story.parts;
+
+  // Font size styling
+  const fontClass =
+    fontSize === "sm"
+      ? "text-[15px] leading-[1.75]"
+      : fontSize === "lg"
+      ? "text-[19px] leading-[1.85]"
+      : "text-[17px] leading-[1.8]";
+
+  const familyClass = fontFamily === "serif" ? "font-serif-reading" : "font-sans";
 
   return (
     <div className="w-full min-h-screen bg-[#fbf9f5]">
-      {/* Top Bar matching screenshot */}
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-5 left-5 z-50 bg-[#18181b]/95 backdrop-blur-md text-white text-xs px-4 py-2.5 rounded-haven-lg shadow-haven-lg animate-fadeIn flex items-center gap-2 border border-white/10">
+          <Check className="w-3.5 h-3.5 text-emerald-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Top Bar with Feed Navigation & Integrated Reading Controls */}
       <header className="sticky top-0 z-30 bg-[#fbf9f5]/95 backdrop-blur-xs border-b border-[#ece7de]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-13 flex items-center justify-between">
           {/* Left: Feed link */}
@@ -146,6 +325,100 @@ export default function StoryReader({ story }: StoryReaderProps) {
             <ArrowLeft className="w-4 h-4 stroke-[2]" />
             <span>Feed</span>
           </Link>
+
+          {/* Right: Functional Reading Controls */}
+          <div className="flex items-center gap-2 sm:gap-2.5 text-xs text-[#78716c]">
+            {/* Audio Narrator Button */}
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={handleToggleAudio}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                  isPlayingAudio
+                    ? "border-blue-500 text-blue-600 bg-blue-50"
+                    : "border-[#dcd6cb] text-[#221f1d] hover:bg-neutral-100"
+                }`}
+                title={isPlayingAudio ? (isAudioPaused ? "Resume audio narration" : "Pause audio narration") : "Listen to audio narration"}
+              >
+                {isPlayingAudio ? (
+                  isAudioPaused ? (
+                    <Play className="w-3.5 h-3.5 text-blue-600" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5 animate-pulse text-blue-600" />
+                  )
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden xs:inline">
+                  {isPlayingAudio
+                    ? isAudioPaused
+                      ? "Paused"
+                      : "Listening"
+                    : story.audioLength || "6 min audio"}
+                </span>
+              </button>
+
+              {isPlayingAudio && (
+                <button
+                  type="button"
+                  onClick={handleStopAudio}
+                  className="ml-1 p-1 text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                  title="Stop audio"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Font Size Toggle */}
+            <button
+              type="button"
+              onClick={cycleFontSize}
+              className="p-1.5 rounded-md hover:bg-black/5 text-[#221f1d] transition-colors flex items-center gap-0.5 cursor-pointer"
+              title={`Reading font size: ${fontSize.toUpperCase()}. Click to cycle.`}
+            >
+              <Type className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase">{fontSize}</span>
+            </button>
+
+            {/* Font Family (Serif vs Sans) */}
+            <button
+              type="button"
+              onClick={() => setFontFamily(fontFamily === "serif" ? "sans" : "serif")}
+              className="px-2 py-1 rounded-md text-[11px] font-semibold border border-[#dcd6cb] text-[#221f1d] hover:bg-neutral-100 transition-colors cursor-pointer"
+              title="Toggle Serif / Sans reading typeface"
+            >
+              {fontFamily === "serif" ? "Serif" : "Sans"}
+            </button>
+
+            {/* Bookmark */}
+            <button
+              type="button"
+              onClick={handleToggleBookmark}
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                isBookmarked
+                  ? "text-blue-600"
+                  : "text-[#78716c] hover:bg-black/5 hover:text-[#221f1d]"
+              }`}
+              title={isBookmarked ? "Saved to reading list" : "Bookmark this story"}
+            >
+              {isBookmarked ? (
+                <BookmarkCheck className="w-4 h-4 fill-current text-blue-600" />
+              ) : (
+                <Bookmark className="w-4 h-4" />
+              )}
+            </button>
+
+            {/* Share */}
+            <button
+              type="button"
+              onClick={handleShare}
+              className="p-1.5 rounded-md hover:bg-black/5 text-[#78716c] hover:text-[#221f1d] transition-colors cursor-pointer"
+              title="Share story"
+            >
+              <Share2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -160,23 +433,38 @@ export default function StoryReader({ story }: StoryReaderProps) {
               </Link>
             </li>
             <li>/</li>
-            <li className="truncate max-w-[280px] sm:max-w-md uppercase font-normal text-[#78716c]">
+            {story.seriesTitle && story.seriesSlug && (
+              <>
+                <li>
+                  <Link href={`/series/${story.seriesSlug}`} className="hover:underline text-blue-700">
+                    {story.seriesTitle}
+                  </Link>
+                </li>
+                <li>/</li>
+              </>
+            )}
+            <li className="truncate max-w-[240px] sm:max-w-md uppercase font-normal text-[#78716c]">
               {story.title}
             </li>
           </ol>
         </nav>
 
-        {/* Series Badge if applicable */}
+        {/* Series Interactive Badge */}
         {story.seriesTitle && (
           <div className="mb-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold shadow-2xs">
-              <span>📖 Series: {story.seriesTitle}</span>
+            <Link
+              href={`/series/${story.seriesSlug || "the-darling-downs-farm-saga"}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold shadow-2xs hover:bg-blue-100 transition-colors group"
+            >
+              <Layers className="w-3.5 h-3.5 text-blue-600 group-hover:scale-110 transition-transform" />
+              <span>Series: {story.seriesTitle}</span>
               {story.chapterNumber && (
                 <span className="bg-blue-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
                   Chapter {story.chapterNumber}
                 </span>
               )}
-            </span>
+              <span className="text-blue-500 font-normal">→</span>
+            </Link>
           </div>
         )}
 
@@ -195,10 +483,30 @@ export default function StoryReader({ story }: StoryReaderProps) {
         {/* Divider */}
         <hr className="border-t border-[#e5e0d8] my-5" />
 
-        {/* Published Date Row */}
-        <div className="flex items-center gap-1.5 text-xs text-[#71717a] mb-6">
-          <Clock className="w-3.5 h-3.5 shrink-0" />
-          <span>Posted {story.publishedDate}</span>
+        {/* Meta Row: Date + Likes */}
+        <div className="flex items-center justify-between text-xs text-[#71717a] mb-6">
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>Posted {story.publishedDate}</span>
+          </div>
+
+          {/* Interactive Likes button in meta row */}
+          <button
+            type="button"
+            onClick={handleLikeStory}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors cursor-pointer ${
+              isLiked
+                ? "border-pink-300 bg-pink-50 text-pink-700 font-bold"
+                : "border-[#dcd6cb] bg-white text-[#52525b] hover:border-neutral-400"
+            }`}
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                isLiked ? "fill-current text-pink-600 animate-pulse" : "text-neutral-500"
+              }`}
+            />
+            <span>{likesCount.toLocaleString()} Likes</span>
+          </button>
         </div>
 
         {/* Top In-Article Banner Ad Demo */}
@@ -222,7 +530,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
 
         {/* Story Body Paragraphs */}
         <article
-          className="space-y-6 text-[#221f1d] font-serif-reading text-base sm:text-[17px] leading-[1.8]"
+          className={`space-y-6 text-[#221f1d] ${familyClass} ${fontClass}`}
         >
           {displayedParts.map((part, partIdx) => (
             <div key={part.partNumber || partIdx} className="space-y-6">
@@ -242,7 +550,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
               {part.paragraphs.map((paragraph, pIdx) => (
                 <React.Fragment key={pIdx}>
                   <p>{paragraph}</p>
-                  {/* Shopping carousel ad inserted after paragraph 1 (like in user screenshot) */}
+                  {/* Shopping carousel ad inserted after paragraph 1 */}
                   {pIdx === 0 && (
                     <DemoAdSlot
                       format="shopping-feed"
@@ -262,24 +570,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
           ))}
         </article>
 
-        {/* Ad Slot directly above Continue Reading Button */}
-        <DemoAdSlot
-          format="in-article-banner"
-          slotId="pre-continue-reading"
-          className="my-6"
-        />
 
-        {/* CONTINUE READING Button matching screenshot */}
-        <div className="flex justify-center my-8">
-          <button
-            type="button"
-            onClick={handleContinueReading}
-            className="px-8 sm:px-10 py-3 bg-[#1d4ed8] hover:bg-[#1e40af] text-white font-bold text-xs sm:text-sm tracking-wide rounded-full shadow-md hover:shadow-lg transition-all active:scale-[0.98] uppercase flex items-center gap-1.5 cursor-pointer"
-          >
-            <span>CONTINUE READING</span>
-            <span>→</span>
-          </button>
-        </div>
 
         {/* Next / Previous Chapter Navigation Bar */}
         {(story.nextChapter || story.prevChapter) && (
@@ -347,10 +638,10 @@ export default function StoryReader({ story }: StoryReaderProps) {
             COMMENTS ({comments.length})
           </h3>
 
-          {/* Comments list or empty state */}
+          {/* Comments list */}
           {comments.length === 0 ? (
             <p className="text-sm text-neutral-500 my-4 font-normal">
-              No comments yet.
+              No comments yet. Be the first to share your thoughts!
             </p>
           ) : (
             <div className="my-4 space-y-3">
@@ -433,7 +724,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
         />
       </main>
 
-      {/* Floating Sticky Video/Display Demo Ad (Matching Screenshot Bottom-Right) */}
+      {/* Floating Sticky Video/Display Demo Ad */}
       <FloatingStickyAd />
 
       {/* Report Modal */}

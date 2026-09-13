@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { STORIES, CATEGORIES } from "@/data/stories";
+import { SERIES } from "@/data/series";
 import { canonicalUrl } from "@/services/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -12,6 +13,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: currentDate,
       changeFrequency: "daily",
       priority: 1.0,
+    },
+    {
+      url: canonicalUrl("/series"),
+      lastModified: currentDate,
+      changeFrequency: "daily",
+      priority: 0.9,
     },
     {
       url: canonicalUrl("/search"),
@@ -49,6 +56,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
+  // Series pages
+  const seriesRoutes: MetadataRoute.Sitemap = SERIES.map((s) => ({
+    url: canonicalUrl(`/series/${s.slug}`),
+    lastModified: currentDate,
+    changeFrequency: "weekly",
+    priority: 0.85,
+  }));
+
   // Story detail pages
   const storyRoutes: MetadataRoute.Sitemap = STORIES.map((story) => ({
     url: canonicalUrl(`/story/${story.slug}`),
@@ -57,5 +72,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...categoryRoutes, ...storyRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...seriesRoutes, ...storyRoutes];
 }

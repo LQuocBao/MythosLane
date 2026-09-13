@@ -19,6 +19,7 @@ import {
   GOOGLE_SITE_VERIFICATION,
 } from "@/constants/seo";
 import { websiteJsonLd, organizationJsonLd } from "@/services/seo/structured-data";
+import { AdScriptInjector } from "@/components/ads/AdScriptInjector";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -115,6 +116,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200">
+        <AdScriptInjector />
         <Header />
         <main className="flex-1 w-full">{children}</main>
         <Footer />

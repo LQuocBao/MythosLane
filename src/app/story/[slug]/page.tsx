@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { STORIES } from "@/data/stories";
+import { getStoryBySlugFromDb } from "@/services/db/stories";
 import StoryReader from "@/components/StoryReader";
 import RelatedStories from "@/components/RelatedStories";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
@@ -22,7 +23,15 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: StoryPageProps) {
   const { slug } = await params;
-  const story = STORIES.find((s) => s.slug === slug);
+  let story = null;
+  try {
+    story = await getStoryBySlugFromDb(slug);
+  } catch {
+    // fallback
+  }
+  if (!story) {
+    story = STORIES.find((s) => s.slug === slug) || null;
+  }
 
   if (!story) {
     return {
@@ -43,7 +52,15 @@ export async function generateMetadata({ params }: StoryPageProps) {
 
 export default async function StoryDetailPage({ params }: StoryPageProps) {
   const { slug } = await params;
-  const story = STORIES.find((s) => s.slug === slug);
+  let story = null;
+  try {
+    story = await getStoryBySlugFromDb(slug);
+  } catch {
+    // fallback
+  }
+  if (!story) {
+    story = STORIES.find((s) => s.slug === slug) || null;
+  }
 
   if (!story) {
     notFound();

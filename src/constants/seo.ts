@@ -1,13 +1,13 @@
 /**
  * Single source of truth for Site Identity & SEO configuration (Australia - AU).
  */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://aussiestories.com.au";
-export const SITE_NAME = "Aussie Stories";
-export const SITE_HANDLE = "@aussiestories";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mythoslane.com";
+export const SITE_NAME = "Mythos Lane";
+export const SITE_HANDLE = "@mythoslane";
 export const SITE_LOCALE = "en_AU";
 
-export const SITE_TITLE_DEFAULT = "Aussie Stories — Heartwarming, Drama & Outback Tales";
-export const SITE_TITLE_TEMPLATE = "%s | Aussie Stories";
+export const SITE_TITLE_DEFAULT = "Mythos Lane — Heartwarming, Drama & Outback Tales";
+export const SITE_TITLE_TEMPLATE = "%s | Mythos Lane";
 
 export const SITE_DESCRIPTION =
   "Captivating true-life dramas, heartwarming Outback Australian tales, family mysteries, and emotional journeys. Handpicked stories crafted for thoughtful reading.";
