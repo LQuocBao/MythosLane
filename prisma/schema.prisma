@@ -1,0 +1,153 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  @@index([slug])
+}
+
+model Series {
+  id            String   @id @default(uuid())
+  slug          String   @unique
+  title         String
+  description   String
+  coverImage    String
+  category      String
+  categorySlug  String
+  totalChapters Int      @default(1)
+  viewsCount    Int      @default(0)
+  status        String   @default("Ongoing")
+  chaptersJson  String   @default("[]") // JSON of attached ChapterLink[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([slug])
+  @@index([categorySlug])
+}
+
+model Story {
+  id              String      @id @default(uuid())
+  slug            String      @unique
+  title           String
+  subtitle        String?
+  category        String
+  categorySlug    String
+  coverImage      String
+  coverImageAlt   String?
+  publishedDate   String
+  publishedIso    String
+  modifiedIso     String?
+  readingTime     String?
+  audioLength     String?
+  location        String?
+  authorName      String      @default("Editorial Staff")
+  authorAvatar    String      @default("https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120")
+  authorRole      String      @default("Senior Fiction Editor")
+  excerpt         String
+  tags            String      @default("[]") // stored as JSON array string
+  viewsCount      Int         @default(0)
+  likesCount      Int         @default(0)
+  sharesCount     Int         @default(0)
+  featured        Boolean     @default(false)
+  seriesId        String?
+  seriesTitle     String?
+  seriesSlug      String?
+  chapterNumber   Int?
+  prevChapterSlug String?
+  nextChapterSlug String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  parts           StoryPart[]
+  comments        Comment[]
+  reports         Report[]
+
+  @@index([slug])
+  @@index([categorySlug])
+  @@index([publishedIso])
+  @@index([seriesId])
+}
+
+model StoryPart {
+  id         String   @id @default(uuid())
+  storyId    String
+  partNumber Int
+  partTitle  String
+  paragraphs String   // stored as JSON string array
+  createdAt  DateTime @default(now())
+
+  story      Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+
+  @@index([storyId])
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  storyId    String?
+  storySlug  String
+  storyTitle String
+  author     String
+  date       String
+  text       String
+  status     String   @default("Approved") // "Pending", "Approved", "Hidden"
+  createdAt  DateTime @default(now())
+
+  story      Story?   @relation(fields: [storyId], references: [id], onDelete: SetNull)
+
+  @@index([storySlug])
+  @@index([status])
+}
+
+model Report {
+  id           String   @id @default(uuid())
+  storyId      String?
+  storySlug    String
+  storyTitle   String
+  reporterName String
+  reason       String
+  status       String   @default("Open") // "Open", "Resolved", "Dismissed"
+  priority     String   @default("Medium")
+  createdAt    DateTime @default(now())
+
+  story        Story?   @relation(fields: [storyId], references: [id], onDelete: SetNull)
+
+  @@index([storySlug])
+  @@index([status])
+}
+
+model SiteSettings {
+  id                 String   @id @default("default")
+  siteName           String   @default("Novel Feed")
+  tagline            String   @default("Stories & Drama")
+  description        String   @default("Captivating serialized drama, country secrets, romance and emotional Australian fiction.")
+  siteUrl            String   @default("https://novelfeed.com.au")
+  contactEmail       String   @default("editor@novelfeed.com.au")
+  defaultReadingFont String   @default("Serif")
+  defaultFontSize    String   @default("SM")
+  enableComments     Boolean  @default(true)
+  enableReports      Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model User {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String   @default("password123")
+  role       String   @default("Editor") // "Admin", "Editor", "Moderator"
+  status     String   @default("Active") // "Active", "Suspended"
+  joinedAt   String
+  lastActive String   @default("Just now")
+  createdAt  DateTime @default(now())
+}
