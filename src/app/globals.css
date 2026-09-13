@@ -67,6 +67,16 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Hide Vercel Preview Toolbar */
+#vercel-toolbar,
+vercel-live-feedback,
+vercel-preview-feedback,
+[data-vercel-toolbar] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 /* Line clamps */
 .line-clamp-2 {
   display: -webkit-box;
