@@ -1,4 +1,4 @@
-import { STORIES, CATEGORIES } from "@/data/stories";
+import { STORIES } from "@/data/stories";
 import { SERIES } from "@/data/series";
 import {
   AdminComment,
@@ -13,15 +13,20 @@ import { Story, Series } from "@/types/story";
 export const adminStories: Story[] = [...STORIES];
 export const adminSeries: Series[] = [...SERIES];
 
-export const adminCategories: AdminCategory[] = CATEGORIES.map((c) => ({
-  name: c.name,
-  slug: c.slug,
-  description: `Curated collection of ${c.name} fiction`,
-  count:
-    c.slug === "all"
-      ? STORIES.length
-      : STORIES.filter((s) => s.categorySlug === c.slug).length,
-}));
+export const adminCategories: AdminCategory[] = [
+  {
+    name: "All Stories",
+    slug: "all",
+    description: "Curated collection of All Stories fiction",
+    count: 9,
+  },
+  {
+    name: "Drama",
+    slug: "drama",
+    description: "Curated collection of Drama fiction",
+    count: 3,
+  },
+];
 
 // Clean moderation queue for client production handoff
 export const adminComments: AdminComment[] = [];

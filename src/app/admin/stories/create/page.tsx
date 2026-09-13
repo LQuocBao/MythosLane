@@ -7,9 +7,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { Button } from "@/components/ui/Button";
-import { CATEGORIES } from "@/data/stories";
-import { getStoryById, saveStory, getStoredStories } from "@/lib/store";
+import { getStoryById, saveStory, getStoredStories, getStoredCategories } from "@/lib/store";
 import { Story } from "@/types/story";
+import { AdminCategory } from "@/types/admin";
 import {
   ArrowLeft,
   Save,
@@ -48,6 +48,7 @@ function StoryFormContent() {
   const isEditing = Boolean(storyId);
 
   const [existingStory, setExistingStory] = useState<Story | null>(null);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
 
   // Core fields
   const [featuredImageUrl, setFeaturedImageUrl] = useState(
@@ -64,6 +65,32 @@ function StoryFormContent() {
   const [saved, setSaved] = useState(false);
   const [wordCount, setWordCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Load categories dynamically from DB and store
+  useEffect(() => {
+    const stored = getStoredCategories();
+    if (stored && stored.length > 0) {
+      setCategories(stored);
+      const valid = stored.filter((c) => c.slug !== "all");
+      if (valid.length > 0 && !storyId) {
+        setSelectedCategory(valid[0].slug);
+      }
+    }
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+          const valid = data.categories.filter((c: AdminCategory) => c.slug !== "all");
+          if (valid.length > 0 && !storyId) {
+            setSelectedCategory((curr) =>
+              valid.some((c: AdminCategory) => c.slug === curr) ? curr : valid[0].slug
+            );
+          }
+        }
+      })
+      .catch(() => {});
+  }, [storyId]);
 
   // Load existing story data if editing
   useEffect(() => {
@@ -136,14 +163,14 @@ function StoryFormContent() {
     }
 
     const paragraphs = extractParagraphs(contentHtml);
-    const categoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
+    const categoryObj = categories.find((c) => c.slug === selectedCategory);
 
     const storyToSave: Story = {
       id: existingStory?.id || `story-${Date.now()}`,
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: title.trim(),
       subtitle: existingStory?.subtitle || "",
-      category: categoryObj?.name || "Drama",
+      category: categoryObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama"),
       categorySlug: selectedCategory,
       coverImage: featuredImageUrl,
       coverImageAlt: title,
@@ -367,11 +394,13 @@ function StoryFormContent() {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                   >
-                    {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {categories
+                      .filter((c) => c.slug !== "all")
+                      .map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
                   </select>
                 </div>
 

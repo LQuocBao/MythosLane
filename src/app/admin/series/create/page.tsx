@@ -6,9 +6,9 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
-import { CATEGORIES } from "@/data/stories";
-import { getStoredStories, getStoredSeries, getSeriesById, saveSeries } from "@/lib/store";
+import { getStoredStories, getStoredSeries, getSeriesById, saveSeries, getStoredCategories } from "@/lib/store";
 import { Series, Story } from "@/types/story";
+import { AdminCategory } from "@/types/admin";
 import {
   ArrowLeft,
   Save,
@@ -31,6 +31,7 @@ function SeriesFormContent() {
 
   const [existingSeries, setExistingSeries] = useState<Series | null>(null);
   const [availableStories, setAvailableStories] = useState<Story[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -44,6 +45,32 @@ function SeriesFormContent() {
 
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Load categories dynamically from DB and store
+  useEffect(() => {
+    const stored = getStoredCategories();
+    if (stored && stored.length > 0) {
+      setCategories(stored);
+      const valid = stored.filter((c) => c.slug !== "all");
+      if (valid.length > 0 && !seriesId) {
+        setCategorySlug(valid[0].slug);
+      }
+    }
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+          const valid = data.categories.filter((c: AdminCategory) => c.slug !== "all");
+          if (valid.length > 0 && !seriesId) {
+            setCategorySlug((curr) =>
+              valid.some((c: AdminCategory) => c.slug === curr) ? curr : valid[0].slug
+            );
+          }
+        }
+      })
+      .catch(() => {});
+  }, [seriesId]);
 
   // Load available stories & existing series on mount
   useEffect(() => {
@@ -113,7 +140,7 @@ function SeriesFormContent() {
       return;
     }
 
-    const catObj = CATEGORIES.find((c) => c.slug === categorySlug);
+    const catObj = categories.find((c) => c.slug === categorySlug);
 
     // Build chapter sequence objects
     const chapters = selectedChapterIds
@@ -135,7 +162,7 @@ function SeriesFormContent() {
       title: title.trim(),
       description: description.trim(),
       coverImage,
-      category: catObj?.name || "Outback & Farm",
+      category: catObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama"),
       categorySlug,
       totalChapters: chapters?.length || 1,
       viewsCount: existingSeries?.viewsCount || 2500,
@@ -310,11 +337,13 @@ function SeriesFormContent() {
                     onChange={(e) => setCategorySlug(e.target.value)}
                     className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
-                    {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.name}
-                      </option>
-                    ))}
+                    {categories
+                      .filter((c) => c.slug !== "all")
+                      .map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
                   </select>
                 </div>
 

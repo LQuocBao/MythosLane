@@ -3,8 +3,16 @@ import { STORIES, CATEGORIES } from "@/data/stories";
 import { SERIES } from "@/data/series";
 import { canonicalUrl } from "@/services/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date();
+  let activeCategories: { name: string; slug: string }[] = CATEGORIES;
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const dbCats = await prisma.category.findMany();
+    if (dbCats && dbCats.length > 0) {
+      activeCategories = dbCats;
+    }
+  } catch {}
 
   // Root and primary pages
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -47,7 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   // Category pages
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORIES.filter(
+  const categoryRoutes: MetadataRoute.Sitemap = activeCategories.filter(
     (c) => c.slug !== "all"
   ).map((cat) => ({
     url: canonicalUrl(`/category/${cat.slug}`),

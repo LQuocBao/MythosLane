@@ -1,4 +1,4 @@
-import { STORIES, CATEGORIES } from "@/data/stories";
+import { STORIES } from "@/data/stories";
 import { SERIES } from "@/data/series";
 import {
   adminCategories,

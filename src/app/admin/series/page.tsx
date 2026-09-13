@@ -10,12 +10,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Series } from "@/types/story";
-import { getStoredSeries, deleteSeries } from "@/lib/store";
-import { CATEGORIES } from "@/data/stories";
+import { getStoredSeries, deleteSeries, getStoredCategories } from "@/lib/store";
+import { AdminCategory } from "@/types/admin";
 import { Plus, Search, Edit3, Trash2, Eye, Layers } from "lucide-react";
 
 export default function AdminSeriesPage() {
   const [seriesList, setSeriesList] = useState<Series[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -23,6 +24,16 @@ export default function AdminSeriesPage() {
 
   useEffect(() => {
     setSeriesList(getStoredSeries());
+    const storedCats = getStoredCategories();
+    if (storedCats && storedCats.length > 0) setCategories(storedCats);
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const filteredSeries = seriesList.filter((s) => {
@@ -149,7 +160,7 @@ export default function AdminSeriesPage() {
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Categories</option>
-              {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
+              {categories.filter((c) => c.slug !== "all").map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.name}
                 </option>

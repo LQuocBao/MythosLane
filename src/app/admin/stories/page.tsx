@@ -10,12 +10,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Story } from "@/types/story";
-import { getStoredStories, deleteStory } from "@/lib/store";
-import { CATEGORIES } from "@/data/stories";
+import { getStoredStories, deleteStory, getStoredCategories } from "@/lib/store";
+import { AdminCategory } from "@/types/admin";
 import { Plus, Search, Edit3, Trash2, Eye } from "lucide-react";
 
 export default function AdminStoriesPage() {
   const [stories, setStories] = useState<Story[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -25,6 +26,16 @@ export default function AdminStoriesPage() {
   // Load from store on mount
   useEffect(() => {
     setStories(getStoredStories());
+    const storedCats = getStoredCategories();
+    if (storedCats && storedCats.length > 0) setCategories(storedCats);
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const filteredStories = stories.filter((s) => {
@@ -177,7 +188,7 @@ export default function AdminStoriesPage() {
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Categories</option>
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.name}
                 </option>

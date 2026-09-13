@@ -3,6 +3,10 @@ import { STORIES, CATEGORIES } from "@/data/stories";
 import StoryFeed from "@/components/StoryFeed";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
+import { prisma } from "@/lib/prisma";
+import { getStoriesPaged } from "@/services/db/stories";
+
+export const revalidate = 60;
 
 interface CategoryPageProps {
   params: Promise<{
@@ -11,6 +15,14 @@ interface CategoryPageProps {
 }
 
 export async function generateStaticParams() {
+  try {
+    const dbCats = await prisma.category.findMany();
+    if (dbCats && dbCats.length > 0) {
+      return dbCats
+        .filter((c) => c.slug !== "all")
+        .map((cat) => ({ slug: cat.slug }));
+    }
+  } catch {}
   return CATEGORIES.filter((c) => c.slug !== "all").map((cat) => ({
     slug: cat.slug,
   }));
@@ -18,7 +30,16 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: CategoryPageProps) {
   const { slug } = await params;
-  const category = CATEGORIES.find((c) => c.slug === slug);
+  let category: { name: string; slug: string } | null = null;
+
+  try {
+    const dbCat = await prisma.category.findUnique({ where: { slug } });
+    if (dbCat) category = { name: dbCat.name, slug: dbCat.slug };
+  } catch {}
+
+  if (!category) {
+    category = CATEGORIES.find((c) => c.slug === slug) || null;
+  }
 
   if (!category) {
     return {
@@ -37,10 +58,31 @@ export default async function CategoryArchivePage({
   params,
 }: CategoryPageProps) {
   const { slug } = await params;
-  const category = CATEGORIES.find((c) => c.slug === slug);
+  let category: { name: string; slug: string } | null = null;
+
+  try {
+    const dbCat = await prisma.category.findUnique({ where: { slug } });
+    if (dbCat) category = { name: dbCat.name, slug: dbCat.slug };
+  } catch {}
+
+  if (!category) {
+    category = CATEGORIES.find((c) => c.slug === slug) || null;
+  }
 
   if (!category) {
     notFound();
+  }
+
+  let initialStories = [];
+  let hasMore = false;
+
+  try {
+    const res = await getStoriesPaged({ categorySlug: slug, page: 1, limit: 5 });
+    initialStories = res.stories;
+    hasMore = res.hasMore;
+  } catch {
+    initialStories = STORIES.filter((s) => s.categorySlug === category.slug);
+    hasMore = initialStories.length > 5;
   }
 
   const breadcrumbSchema = breadcrumbListJsonLd([
@@ -67,7 +109,9 @@ export default async function CategoryArchivePage({
       </div>
 
       <StoryFeed
-        initialStories={STORIES.filter((s) => s.categorySlug === category.slug)}
+        initialStories={initialStories}
+        initialHasMore={hasMore}
+        categorySlug={category.slug}
       />
     </div>
   );

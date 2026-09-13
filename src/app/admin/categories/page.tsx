@@ -23,8 +23,27 @@ export default function AdminCategoriesPage() {
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
 
+  const syncCategories = async () => {
+    try {
+      const res = await fetch("/api/categories");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("mythos_categories_v1", JSON.stringify(data.categories));
+            window.dispatchEvent(new Event("aussie_storage_updated"));
+          }
+          return;
+        }
+      }
+    } catch {}
+    setCategories(getStoredCategories());
+  };
+
   useEffect(() => {
     setCategories(getStoredCategories());
+    syncCategories();
   }, []);
 
   const filteredCategories = categories.filter((item) => {
@@ -37,7 +56,7 @@ export default function AdminCategoriesPage() {
     return true;
   });
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const newCat: AdminCategory = {
       name,
@@ -46,18 +65,43 @@ export default function AdminCategoriesPage() {
       count: 0,
     };
     saveCategory(newCat);
-    setCategories([...categories, newCat]);
+    setCategories((prev) => [...prev.filter((c) => c.slug !== newCat.slug), newCat]);
     setName("");
     setSlug("");
     setDescription("");
     setIsModalOpen(false);
+
+    try {
+      await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newCat.name,
+          slug: newCat.slug,
+          description: newCat.description,
+        }),
+      });
+      syncCategories();
+    } catch (err) {
+      console.error("Failed to persist category to DB:", err);
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteTarget) {
-      deleteCategory(deleteTarget.slug);
-      setCategories(categories.filter((c) => c.slug !== deleteTarget.slug));
+      const slugToDelete = deleteTarget.slug;
+      deleteCategory(slugToDelete);
+      setCategories((prev) => prev.filter((c) => c.slug !== slugToDelete));
       setDeleteTarget(null);
+
+      try {
+        await fetch(`/api/categories?slug=${encodeURIComponent(slugToDelete)}`, {
+          method: "DELETE",
+        });
+        syncCategories();
+      } catch (err) {
+        console.error("Failed to delete category from DB:", err);
+      }
     }
   };
 

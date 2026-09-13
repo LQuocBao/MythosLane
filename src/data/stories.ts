@@ -3,10 +3,6 @@ import { Story } from "@/types/story";
 export const CATEGORIES = [
   { name: "All Stories", slug: "all" },
   { name: "Drama", slug: "drama" },
-  { name: "Outback & Farm", slug: "outback-farm" },
-  { name: "Family Secrets", slug: "family-secrets" },
-  { name: "Revenge & Justice", slug: "revenge-justice" },
-  { name: "Romance", slug: "romance" },
 ];
 
 export const STORIES: Story[] = [
