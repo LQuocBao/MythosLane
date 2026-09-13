@@ -1,8 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
+import { getAdminSession } from '@/lib/store';
+import { ToastContainer } from '@/components/ui/Toast';
 
 export interface AdminLayoutProps {
   children: React.ReactNode;
@@ -15,11 +18,54 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   title,
   subtitle,
 }) => {
+  const router = useRouter();
+  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // Synchronously initialize auth state on client side to avoid screen flashing during page navigation
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const session = getAdminSession();
+      return Boolean(session && session.loggedIn);
+    }
+    return false;
+  });
+
+  const [loading, setLoading] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const session = getAdminSession();
+      return !session || !session.loggedIn;
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (pathname === '/admin/login') return;
+
+    const session = getAdminSession();
+    if (!session || !session.loggedIn) {
+      setIsAuthenticated(false);
+      router.push('/admin/login');
+    } else {
+      setIsAuthenticated(true);
+    }
+    setLoading(false);
+  }, [pathname, router]);
+
+  if (loading || !isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-haven-primary-dark flex items-center justify-center text-white text-xs font-bold tracking-wide">
+        Authenticating CMS Session...
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-haven-bg text-haven-text flex">
-      {/* Shared Admin Sidebar (Permanent source of truth) */}
+    <div className="min-h-screen bg-haven-bg text-haven-text flex relative">
+      {/* Top-left Alert / Toast Notifications */}
+      <ToastContainer />
+
+      {/* Shared Admin Sidebar */}
       <AdminSidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -40,7 +86,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           subtitle={subtitle}
           onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
         />
-        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto animate-fadeIn">
+        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
       </div>

@@ -6,6 +6,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   helperText?: string;
   icon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
@@ -13,6 +14,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
   error,
   helperText,
   icon,
+  rightIcon,
   className,
   id,
   ...props
@@ -40,11 +42,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
             'focus:bg-white focus:outline-none focus:border-haven-primary focus:ring-2 focus:ring-haven-accent/30',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             icon && 'pl-10',
+            rightIcon && 'pr-10',
             error && 'border-haven-error focus:border-haven-error focus:ring-red-100',
             className
           )}
           {...props}
         />
+        {rightIcon && (
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center text-haven-text-muted">
+            {rightIcon}
+          </div>
+        )}
       </div>
       {error ? (
         <p className="mt-1 text-xs text-haven-error">{error}</p>

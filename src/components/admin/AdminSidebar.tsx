@@ -19,6 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import clsx from 'clsx';
+import { clearAdminSession } from '@/lib/store';
 
 export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> = ({
   isOpen = true,
@@ -47,6 +48,12 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
         { href: '/admin/comments', label: 'Comments', icon: MessageSquare },
         { href: '/admin/reports', label: 'Reports', icon: AlertTriangle },
         { href: '/admin/users', label: 'Staff & Roles', icon: Users },
+      ],
+    },
+    {
+      title: 'Monetisation',
+      items: [
+        { href: '/admin/ads', label: 'Ads Management', icon: Megaphone },
       ],
     },
     {
@@ -129,6 +136,10 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
         </Link>
         <Link
           href="/admin/login"
+          onClick={() => {
+            clearAdminSession();
+            if (onClose) onClose();
+          }}
           className="flex items-center gap-2.5 px-3 py-2 rounded-haven-md text-xs text-red-300 hover:bg-white/5 hover:text-red-200 transition-haven"
         >
           <LogOut size={14} />
