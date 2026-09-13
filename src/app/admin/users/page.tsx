@@ -38,8 +38,8 @@ import { showToast } from "@/components/ui/Toast";
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [session, setSession] = useState<AdminSession>({
-    email: "eleanor.b@novelfeed.com",
-    name: "Eleanor Bennett",
+    email: "tuyetsuongnguyenthi458@gmail.com",
+    name: "Tuyết Sương",
     role: "Admin",
     loggedIn: true,
   });
@@ -585,7 +585,7 @@ export default function AdminUsersPage() {
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    placeholder="e.g. sjenkins@novelfeed.com"
+                    placeholder="e.g. editor@mythoslane.com"
                     icon={<Mail size={15} />}
                   />
                 </div>

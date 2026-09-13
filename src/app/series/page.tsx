@@ -11,7 +11,7 @@ export const revalidate = 60;
 
 export const metadata = buildMetadata({
   path: "/series",
-  title: "Fiction Series & Serialized Sagas | Novel Feed AU",
+  title: "Fiction Series & Serialized Sagas | Mythos Lane",
   description:
     "Explore multi-chapter serialized Australian fiction, outback family sagas, and emotional rural dramas.",
 });

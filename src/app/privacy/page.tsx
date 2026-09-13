@@ -21,7 +21,7 @@ export default function PrivacyPage() {
           1. Australian Privacy Principles (APPs)
         </h2>
         <p>
-          Aussie Stories is committed to respecting your privacy and safeguarding
+          Mythos Lane is committed to respecting your privacy and safeguarding
           your personal information in accordance with the 13 Australian Privacy
           Principles under the Privacy Act 1988 (Cth).
         </p>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           If you have any questions or wish to submit an inquiry regarding your
           data, please contact us at{" "}
           <span className="text-[var(--foreground)] font-semibold">
-            privacy@aussiestories.com.au
+            privacy@mythoslane.com
           </span>
           .
         </p>

@@ -3,7 +3,7 @@ import { buildMetadata } from "@/services/seo";
 export const metadata = buildMetadata({
   path: "/terms",
   title: "Terms of Service",
-  description: "Terms and conditions for accessing and enjoying Aussie Stories publications.",
+  description: "Terms and conditions for accessing and enjoying Mythos Lane publications.",
 });
 
 export default function TermsPage() {
@@ -21,7 +21,7 @@ export default function TermsPage() {
           1. Acceptance of Terms
         </h2>
         <p>
-          By accessing or reading stories published on Aussie Stories, you agree
+          By accessing or reading stories published on Mythos Lane, you agree
           to comply with these Terms of Service, all applicable Australian laws,
           and any community guidelines.
         </p>

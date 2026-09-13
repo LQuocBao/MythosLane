@@ -23,64 +23,13 @@ export const adminCategories: AdminCategory[] = CATEGORIES.map((c) => ({
       : STORIES.filter((s) => s.categorySlug === c.slug).length,
 }));
 
-export const adminComments: AdminComment[] = [
-  {
-    id: "com-1",
-    storySlug: "it-hurt-so-he-stopped-mountain-revealed-why",
-    storyTitle:
-      "IT HURT, SO HE STOPPED. THEN THE MOUNTAIN REVEALED WHY HE HAD...",
-    author: "Grace Kelly",
-    date: "2 hours ago",
-    text: "This chapter left me in absolute tears! Callum is such an incredible character.",
-    status: "Approved",
-  },
-  {
-    id: "com-2",
-    storySlug: "twelve-year-old-girl-raised-notebook-grandfather-auction",
-    storyTitle:
-      "A TWELVE-YEAR-OLD GIRL RAISED HER NOTEBOOK AT HER GRANDFATHER'S FARM AUCTION...",
-    author: "Liam Dawson",
-    date: "5 hours ago",
-    text: "I didn't expect the banker's confession at all. Beautifully written Australian country drama.",
-    status: "Approved",
-  },
-  {
-    id: "com-3",
-    storySlug: "she-bought-the-blue-and-white-chicks-everyone-mocked",
-    storyTitle:
-      "SHE BOUGHT THE BLUE-AND-WHITE CHICKS EVERYONE MOCKED. TWO YEARS LATER...",
-    author: "Guest_842",
-    date: "1 day ago",
-    text: "Can someone explain part 2 ending please? The twist caught me off guard!",
-    status: "Pending",
-  },
-];
+// Clean moderation queue for client production handoff
+export const adminComments: AdminComment[] = [];
 
-export const adminReports: AdminReport[] = [
-  {
-    id: "rep-1",
-    storySlug: "it-hurt-so-he-stopped-mountain-revealed-why",
-    storyTitle:
-      "IT HURT, SO HE STOPPED. THEN THE MOUNTAIN REVEALED WHY HE HAD...",
-    reporterName: "Reader_Anon",
-    reason: "Spam or broken text",
-    createdAt: "September 8, 2026",
-    status: "Open",
-    priority: "Low",
-  },
-  {
-    id: "rep-2",
-    storySlug: "she-slapped-me-into-silence-never-expected-what-next",
-    storyTitle:
-      "SHE SLAPPED ME INTO SILENCE. THEY NEVER EXPECTED WHAT I'D SAY NEXT",
-    reporterName: "Sarah M.",
-    reason: "Inappropriate content",
-    createdAt: "September 7, 2026",
-    status: "Open",
-    priority: "Medium",
-  },
-];
+// Clean incident reports for client production handoff
+export const adminReports: AdminReport[] = [];
 
+// Single Client Administrator Account
 export const adminUsers: AdminUser[] = [
   {
     id: "usr-1",
@@ -94,12 +43,12 @@ export const adminUsers: AdminUser[] = [
 ];
 
 export const adminSiteSettings: SiteSettings = {
-  siteName: "Novel Feed",
-  tagline: "Stories & Drama",
+  siteName: "Mythos Lane",
+  tagline: "Heartwarming, Drama & Outback Tales",
   description:
-    "Captivating serialized drama, country secrets, romance and emotional Australian fiction.",
-  siteUrl: "https://novelfeed.com.au",
-  contactEmail: "editor@novelfeed.com.au",
+    "Captivating true-life dramas, heartwarming Outback Australian tales, family mysteries, and emotional journeys.",
+  siteUrl: "https://mythoslane.com",
+  contactEmail: "editor@mythoslane.com",
   defaultReadingFont: "Serif",
   defaultFontSize: "SM",
   enableComments: true,
@@ -119,9 +68,9 @@ export const adminAdSettings: AdSettings = {
       enabled: true,
       type: "custom_html",
       format: "728x90 Desktop / 320x50 Mobile",
-      impressions: 384200,
-      clicks: 4210,
-      revenue: 842.50,
+      impressions: 0,
+      clicks: 0,
+      revenue: 0.0,
       customHtml: "",
     },
     {
@@ -132,9 +81,9 @@ export const adminAdSettings: AdSettings = {
       type: "shopping_feed",
       format: "Dynamic Shopping & Native Books",
       frequencyParagraphs: 2,
-      impressions: 842100,
-      clicks: 14820,
-      revenue: 1645.70,
+      impressions: 0,
+      clicks: 0,
+      revenue: 0.0,
     },
     {
       id: "slot-floating-sticky",
@@ -143,9 +92,9 @@ export const adminAdSettings: AdSettings = {
       enabled: true,
       type: "custom_html",
       format: "320x50 Mobile / 728x90 Desktop Sticky",
-      impressions: 421900,
-      clicks: 6850,
-      revenue: 685.70,
+      impressions: 0,
+      clicks: 0,
+      revenue: 0.0,
     },
     {
       id: "slot-between-chapters",
@@ -154,9 +103,9 @@ export const adminAdSettings: AdSettings = {
       enabled: true,
       type: "native_sponsor",
       format: "Sponsored Recommendation Card",
-      impressions: 206800,
-      clicks: 2540,
-      revenue: 254.60,
+      impressions: 0,
+      clicks: 0,
+      revenue: 0.0,
     },
   ],
 };

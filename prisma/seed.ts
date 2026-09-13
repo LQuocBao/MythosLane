@@ -148,6 +148,7 @@ async function main() {
   console.log(`✅ Seeded ${STORIES.length} stories with multi-part paragraphs.`);
 
   // 4. Seed Comments
+  await prisma.comment.deleteMany({});
   for (const c of adminComments) {
     await prisma.comment.upsert({
       where: { id: c.id },
@@ -173,6 +174,7 @@ async function main() {
   console.log(`✅ Seeded ${adminComments.length} comments.`);
 
   // 5. Seed Reports
+  await prisma.report.deleteMany({});
   for (const r of adminReports) {
     await prisma.report.upsert({
       where: { id: r.id },

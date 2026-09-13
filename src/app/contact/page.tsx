@@ -4,7 +4,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 export const metadata = buildMetadata({
   path: "/contact",
   title: "Contact & Editorial Office",
-  description: "Get in touch with the Aussie Stories editorial and licensing team in Sydney, Australia.",
+  description: "Get in touch with the Mythos Lane editorial and licensing team in Sydney, Australia.",
 });
 
 export default function ContactPage() {
@@ -19,13 +19,13 @@ export default function ContactPage() {
 
       <div className="space-y-4 mb-8">
         <div className="p-4 rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] flex items-start gap-3">
-          <Mail className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+          <Mail className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-xs font-bold uppercase text-[var(--foreground)]">
               Editorial Submissions
             </h3>
             <p className="text-xs text-[var(--muted-text)] mt-0.5">
-              editor@aussiestories.com.au
+              editor@mythoslane.com
             </p>
           </div>
         </div>

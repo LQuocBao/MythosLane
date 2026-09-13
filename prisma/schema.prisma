@@ -129,11 +129,11 @@ model Report {
 
 model SiteSettings {
   id                 String   @id @default("default")
-  siteName           String   @default("Novel Feed")
-  tagline            String   @default("Stories & Drama")
-  description        String   @default("Captivating serialized drama, country secrets, romance and emotional Australian fiction.")
-  siteUrl            String   @default("https://novelfeed.com.au")
-  contactEmail       String   @default("editor@novelfeed.com.au")
+  siteName           String   @default("Mythos Lane")
+  tagline            String   @default("Heartwarming, Drama & Outback Tales")
+  description        String   @default("Captivating true-life dramas, heartwarming Outback Australian tales, family mysteries, and emotional journeys.")
+  siteUrl            String   @default("https://mythoslane.com")
+  contactEmail       String   @default("editor@mythoslane.com")
   defaultReadingFont String   @default("Serif")
   defaultFontSize    String   @default("SM")
   enableComments     Boolean  @default(true)

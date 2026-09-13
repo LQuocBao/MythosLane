@@ -24,8 +24,8 @@ export const SITE_KEYWORDS = [
   "Short Stories AU"
 ];
 
-export const AUTHOR_NAME = "Aussie Stories Editorial";
-export const AUTHOR_EMAIL = "editor@aussiestories.com.au";
+export const AUTHOR_NAME = "Mythos Lane Editorial";
+export const AUTHOR_EMAIL = "editor@mythoslane.com";
 export const AUTHOR_ADDRESS_COUNTRY = "AU";
 export const AUTHOR_ADDRESS_REGION = "NSW";
 export const AUTHOR_ADDRESS_LOCALITY = "Sydney";

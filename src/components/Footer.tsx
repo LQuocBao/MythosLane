@@ -19,9 +19,9 @@ export default function Footer() {
           Powered by{" "}
           <Link
             href="/"
-            className="text-blue-600 font-bold hover:underline"
+            className="text-amber-700 dark:text-amber-400 font-bold hover:underline"
           >
-            AussieStory AU
+            Mythos Lane
           </Link>
         </p>
 
@@ -62,7 +62,7 @@ export default function Footer() {
 
         {/* Australia copyright disclaimer for Google AdSense and publisher approval */}
         <p className="text-[10px] text-[var(--muted-text)] opacity-80 pt-2">
-          © {new Date().getFullYear()} Aussie Stories Media Group. Sydney, NSW, Australia. All rights reserved.
+          © {new Date().getFullYear()} Mythos Lane Publishing. Sydney, NSW, Australia. All rights reserved.
           Content protected under the Australian Copyright Act 1968.
         </p>
       </div>

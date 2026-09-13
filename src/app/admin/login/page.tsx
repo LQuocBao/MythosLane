@@ -60,7 +60,7 @@ export default function AdminLoginPage() {
               <BookOpen size={16} />
             </div>
             <span className="font-bold text-sm tracking-tight text-white">
-              NOVEL FEED CMS
+              MYTHOS LANE CMS
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -87,7 +87,7 @@ export default function AdminLoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@novelfeed.com"
+              placeholder="admin@mythoslane.com"
               icon={<Mail size={15} />}
             />
 

@@ -79,7 +79,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
           </div>
           <div className="flex flex-col">
             <span className="font-bold text-sm tracking-tight text-white leading-none">
-              NOVEL FEED
+              MYTHOS LANE
             </span>
             <span className="text-[9px] uppercase font-bold tracking-widest text-haven-accent leading-tight mt-0.5">
               Editorial CMS

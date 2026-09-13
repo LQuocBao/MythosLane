@@ -18,14 +18,14 @@ export default function Header() {
         <Link
           href="/"
           className="flex items-center gap-2 group tracking-tight"
-          aria-label="Aussie Stories Home"
+          aria-label="Mythos Lane Home"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#221f1d] text-white flex items-center justify-center font-bold text-xs tracking-wider uppercase transition-transform group-hover:scale-105 shadow-xs">
-            AU
+          <div className="w-8 h-8 rounded-lg bg-[#221f1d] text-[#e2b755] border border-[#e2b755]/30 flex items-center justify-center font-extrabold text-xs tracking-wider uppercase transition-transform group-hover:scale-105 shadow-xs">
+            ML
           </div>
           <div className="flex flex-col">
             <span className="font-extrabold text-sm sm:text-base tracking-wider uppercase leading-none">
-              NOVEL FEED
+              MYTHOS LANE
             </span>
             <span className="text-[10px] text-[var(--muted-text)] tracking-widest font-medium uppercase">
               Stories & Drama

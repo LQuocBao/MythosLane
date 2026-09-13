@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { getStoredSettings, saveSettings } from "@/lib/store";
+import { getStoredSettings, saveSettings, getAdminSession } from "@/lib/store";
 import { SiteSettings } from "@/types/admin";
 import {
   Save,
@@ -100,7 +100,8 @@ export default function AdminSettingsPage() {
 
     setPwdLoading(true);
     try {
-      const email = getStoredSettings().contactEmail ? "eleanor.b@novelfeed.com" : "eleanor.b@novelfeed.com";
+      const session = getAdminSession();
+      const email = (session && session.email) ? session.email : "tuyetsuongnguyenthi458@gmail.com";
       const res = await fetch("/api/users/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -499,8 +500,8 @@ export default function AdminSettingsPage() {
 
               <div className="flex items-center justify-between p-3 bg-haven-muted rounded-haven-md">
                 <div>
-                  <span className="font-bold block">Reset Local Demo Storage</span>
-                  <span className="text-haven-text-muted text-[11px]">Clear browser data and restore initial mock items</span>
+                  <span className="font-bold block">Reset Local Storage & Cache</span>
+                  <span className="text-haven-text-muted text-[11px]">Clear browser data and restore clean factory defaults</span>
                 </div>
                 <button
                   type="button"

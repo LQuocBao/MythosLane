@@ -39,8 +39,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 }) => {
   const router = useRouter();
   const [session, setSession] = useState<AdminSession>({
-    email: 'eleanor.b@novelfeed.com',
-    name: 'Eleanor Bennett',
+    email: 'tuyetsuongnguyenthi458@gmail.com',
+    name: 'Tuyết Sương',
     role: 'Admin',
     loggedIn: true,
   });
@@ -122,7 +122,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           ) : (
             <div className="text-xs font-semibold text-haven-primary flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
-              <span>NOVEL FEED CMS</span>
+              <span>MYTHOS LANE CMS</span>
             </div>
           )}
         </div>
