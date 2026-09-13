@@ -23,11 +23,26 @@ export default function AdminStoriesPage() {
   const [typeFilter, setTypeFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Story | null>(null);
 
-  // Load from store on mount
+  // Load from store & database on mount
   useEffect(() => {
-    setStories(getStoredStories());
+    const local = getStoredStories();
+    setStories(local);
     const storedCats = getStoredCategories();
     if (storedCats && storedCats.length > 0) setCategories(storedCats);
+
+    fetch("/api/stories?limit=100")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.stories) && data.stories.length > 0) {
+          setStories((prev) => {
+            const dbIds = new Set(data.stories.map((s: Story) => s.id));
+            const uniqueLocal = prev.filter((s) => !dbIds.has(s.id));
+            return [...data.stories, ...uniqueLocal];
+          });
+        }
+      })
+      .catch(() => {});
+
     fetch("/api/categories")
       .then((res) => res.json())
       .then((data) => {

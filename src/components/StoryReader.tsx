@@ -142,10 +142,11 @@ export default function StoryReader({ story }: StoryReaderProps) {
     } else {
       synth.cancel();
 
-      // Collect text from story parts
-      const textToRead = story.parts
-        .map((p) => p.paragraphs.join(" "))
+      // Collect text from story parts and strip any HTML tags for clean narration
+      const rawText = story.parts
+        .map((p) => (p.paragraphs || []).join(" "))
         .join(" ");
+      const textToRead = rawText.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
       const utterance = new SpeechSynthesisUtterance(
         `${story.title}. ${textToRead}`
@@ -547,25 +548,35 @@ export default function StoryReader({ story }: StoryReaderProps) {
                 </div>
               )}
 
-              {part.paragraphs.map((paragraph, pIdx) => (
-                <React.Fragment key={pIdx}>
-                  <p>{paragraph}</p>
-                  {/* Shopping carousel ad inserted after paragraph 1 */}
-                  {pIdx === 0 && (
-                    <DemoAdSlot
-                      format="shopping-feed"
-                      slotId={`part-${part.partNumber}-p1-shopping`}
-                    />
-                  )}
-                  {/* In-article display banner inserted after paragraph 3 */}
-                  {pIdx === 2 && (
-                    <DemoAdSlot
-                      format="in-article-banner"
-                      slotId={`part-${part.partNumber}-p3-banner`}
-                    />
-                  )}
-                </React.Fragment>
-              ))}
+              {part.paragraphs.map((paragraph, pIdx) => {
+                const isHtml = typeof paragraph === "string" && paragraph.trim().startsWith("<");
+                return (
+                  <React.Fragment key={pIdx}>
+                    {isHtml ? (
+                      <div
+                        className="story-html-content leading-relaxed"
+                        dangerouslySetInnerHTML={{ __html: paragraph }}
+                      />
+                    ) : (
+                      <p>{paragraph}</p>
+                    )}
+                    {/* Shopping carousel ad inserted after paragraph 1 */}
+                    {pIdx === 0 && (
+                      <DemoAdSlot
+                        format="shopping-feed"
+                        slotId={`part-${part.partNumber}-p1-shopping`}
+                      />
+                    )}
+                    {/* In-article display banner inserted after paragraph 3 */}
+                    {pIdx === 2 && (
+                      <DemoAdSlot
+                        format="in-article-banner"
+                        slotId={`part-${part.partNumber}-p3-banner`}
+                      />
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </div>
           ))}
         </article>

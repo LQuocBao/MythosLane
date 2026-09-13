@@ -26,6 +26,16 @@ export default function AdminSeriesPage() {
     setSeriesList(getStoredSeries());
     const storedCats = getStoredCategories();
     if (storedCats && storedCats.length > 0) setCategories(storedCats);
+
+    fetch("/api/series")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.series) && data.series.length > 0) {
+          setSeriesList(data.series);
+        }
+      })
+      .catch(() => {});
+
     fetch("/api/categories")
       .then((res) => res.json())
       .then((data) => {
@@ -55,9 +65,12 @@ export default function AdminSeriesPage() {
     return true;
   });
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteTarget) {
       deleteSeries(deleteTarget.id);
+      try {
+        await fetch(`/api/series/${deleteTarget.id}`, { method: "DELETE" });
+      } catch {}
       setSeriesList(seriesList.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     }

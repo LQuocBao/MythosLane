@@ -27,6 +27,15 @@ export default async function SeriesIndexPage() {
     seriesList = SERIES;
   }
 
+  let allStories = STORIES;
+  try {
+    const { getStoriesPaged } = await import("@/services/db/stories");
+    const paged = await getStoriesPaged({ page: 1, limit: 100 });
+    if (paged.stories && paged.stories.length > 0) {
+      allStories = paged.stories;
+    }
+  } catch {}
+
   const url = canonicalUrl("/series");
   const breadcrumbs = breadcrumbListJsonLd([
     { name: "Home", url: canonicalUrl("/") },
@@ -72,7 +81,7 @@ export default async function SeriesIndexPage() {
         {/* Series List */}
         <div className="space-y-8">
           {seriesList.map((series) => {
-            const seriesStories = STORIES.filter(
+            const seriesStories = allStories.filter(
               (s) => s.seriesSlug === series.slug || s.seriesId === series.id
             );
             const chapters =

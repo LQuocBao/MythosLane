@@ -22,23 +22,33 @@ import {
 import { showToast } from "@/components/ui/Toast";
 
 function extractParagraphs(html: string): string[] {
-  if (!html) return [""];
-  // Simple parser to extract clean text paragraphs from HTML
+  if (!html || !html.trim()) return [""];
+  if (typeof document === "undefined") {
+    return [html];
+  }
+  // Extract paragraphs or block elements while preserving HTML formatting (bold, italic, links, colors)
   const div = document.createElement("div");
   div.innerHTML = html;
-  const pTags = div.querySelectorAll("p");
-  if (pTags.length > 0) {
+  
+  // Find all top-level blocks or paragraphs
+  const blocks = div.querySelectorAll("p, blockquote, h2, h3, h4, h5, ul, ol, div");
+  if (blocks.length > 0) {
     const list: string[] = [];
-    pTags.forEach((p) => {
-      const text = p.innerText.trim();
-      if (text) list.push(text);
+    blocks.forEach((el) => {
+      // Check if this element is a direct child of div to avoid nested duplications
+      if (el.parentElement === div) {
+        const content = el.outerHTML.trim();
+        if (el.textContent?.trim()) {
+          list.push(content);
+        }
+      }
     });
     if (list.length > 0) return list;
   }
-  return html
-    .split(/<\/?(?:p|br|div)[^>]*>/gi)
-    .map((s) => s.replace(/<[^>]+>/g, "").trim())
-    .filter(Boolean);
+
+  // If no structured blocks, split by newline or keep full HTML
+  const rawClean = html.trim();
+  return rawClean ? [rawClean] : [""];
 }
 
 function StoryFormContent() {

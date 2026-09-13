@@ -72,8 +72,18 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
     notFound();
   }
 
+  // Find all stories from database or fallback to static data
+  let allStories = STORIES;
+  try {
+    const { getStoriesPaged } = await import("@/services/db/stories");
+    const paged = await getStoriesPaged({ page: 1, limit: 100 });
+    if (paged.stories && paged.stories.length > 0) {
+      allStories = paged.stories;
+    }
+  } catch {}
+
   // Find all stories belonging to this series
-  const seriesStories = STORIES.filter(
+  const seriesStories = allStories.filter(
     (s) => s.seriesSlug === series.slug || s.seriesId === series.id
   );
 
@@ -210,7 +220,7 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
 
           <div className="space-y-3">
             {chapters.map((ch, idx) => {
-              const fullStory = STORIES.find((s) => s.slug === ch.slug);
+              const fullStory = allStories.find((s) => s.slug === ch.slug);
               return (
                 <article
                   key={ch.id || idx}

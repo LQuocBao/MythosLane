@@ -77,25 +77,46 @@ function SeriesFormContent() {
     const allStories = getStoredStories();
     setAvailableStories(allStories);
 
+    // Fetch from API to ensure newly added stories appear in dropdown
+    fetch("/api/stories?limit=100")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.stories) && data.stories.length > 0) {
+          setAvailableStories((prev) => {
+            const dbIds = new Set(data.stories.map((s: Story) => s.id));
+            const uniqueLocal = prev.filter((s) => !dbIds.has(s.id));
+            return [...data.stories, ...uniqueLocal];
+          });
+        }
+      })
+      .catch(() => {});
+
+    const applySeries = (found: Series) => {
+      setExistingSeries(found);
+      setTitle(found.title);
+      setSlug(found.slug);
+      setDescription(found.description);
+      setCategorySlug(found.categorySlug);
+      setStatus(found.status);
+      setCoverImage(found.coverImage);
+      if (found.chapters && found.chapters.length > 0) {
+        setSelectedChapterIds(found.chapters.map((ch) => ch.id));
+      }
+    };
+
     if (seriesId) {
       const found = getSeriesById(seriesId);
       if (found) {
-        setExistingSeries(found);
-        setTitle(found.title);
-        setSlug(found.slug);
-        setDescription(found.description);
-        setCategorySlug(found.categorySlug);
-        setStatus(found.status);
-        setCoverImage(found.coverImage);
-        if (found.chapters && found.chapters.length > 0) {
-          setSelectedChapterIds(found.chapters.map((ch) => ch.id));
-        } else {
-          // Find stories with this seriesSlug
-          const matching = allStories.filter((s) => s.seriesSlug === found.slug || s.seriesId === found.id);
-          if (matching.length > 0) {
-            setSelectedChapterIds(matching.map((s) => s.id));
-          }
-        }
+        applySeries(found);
+      } else {
+        fetch(`/api/series/${seriesId}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.success && data.series) {
+              applySeries(data.series);
+            }
+          })
+          .catch(() => {});
       }
     }
   }, [seriesId]);
@@ -129,7 +150,7 @@ function SeriesFormContent() {
     setSelectedChapterIds(selectedChapterIds.filter((id) => id !== storyId));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       showToast({
@@ -157,7 +178,7 @@ function SeriesFormContent() {
       .filter(Boolean) as { id: string; slug: string; title: string; chapterNumber: number }[];
 
     const seriesToSave: Series = {
-      id: existingSeries?.id || `series-${Date.now()}`,
+      id: existingSeries?.id || seriesId || `series-${Date.now()}`,
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: title.trim(),
       description: description.trim(),
@@ -172,6 +193,26 @@ function SeriesFormContent() {
 
     saveSeries(seriesToSave);
     setSaved(true);
+
+    try {
+      if (isEditing && (existingSeries?.id || seriesId)) {
+        const targetId = existingSeries?.id || seriesId;
+        await fetch(`/api/series/${targetId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(seriesToSave),
+        });
+      } else {
+        await fetch("/api/series", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(seriesToSave),
+        });
+      }
+    } catch (err) {
+      console.warn("Failed to sync series to DB:", err);
+    }
+
     showToast({
       type: "success",
       title: isEditing ? "Series Updated" : "Series Created",
