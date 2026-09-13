@@ -84,30 +84,12 @@ export const adminReports: AdminReport[] = [
 export const adminUsers: AdminUser[] = [
   {
     id: "usr-1",
-    name: "Eleanor Bennett",
-    email: "eleanor.b@novelfeed.com",
+    name: "Tuyết Sương",
+    email: "tuyetsuongnguyenthi458@gmail.com",
     role: "Admin",
     status: "Active",
-    joinedAt: "Jan 15, 2026",
+    joinedAt: "Mar 13, 2026",
     lastActive: "Just now",
-  },
-  {
-    id: "usr-2",
-    name: "Clara Jennings",
-    email: "clara.j@novelfeed.com",
-    role: "Editor",
-    status: "Active",
-    joinedAt: "Feb 02, 2026",
-    lastActive: "1 hour ago",
-  },
-  {
-    id: "usr-3",
-    name: "Thomas Wright",
-    email: "thomas.w@novelfeed.com",
-    role: "Editor",
-    status: "Active",
-    joinedAt: "Mar 10, 2026",
-    lastActive: "3 hours ago",
   },
 ];
 

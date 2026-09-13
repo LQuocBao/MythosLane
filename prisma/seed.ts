@@ -227,28 +227,20 @@ async function main() {
   console.log("✅ Seeded Site Settings.");
 
   // 7. Seed Admin Users
-  for (const u of adminUsers) {
-    await prisma.user.upsert({
-      where: { email: u.email },
-      update: {
-        name: u.name,
-        role: u.role,
-        status: u.status,
-        joinedAt: u.joinedAt,
-        lastActive: u.lastActive,
-      },
-      create: {
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        role: u.role,
-        status: u.status,
-        joinedAt: u.joinedAt,
-        lastActive: u.lastActive,
-      },
-    });
-  }
-  console.log(`✅ Seeded ${adminUsers.length} admin users.`);
+  await prisma.user.deleteMany({});
+  await prisma.user.create({
+    data: {
+      id: "usr-1",
+      name: "Tuyết Sương",
+      email: "tuyetsuongnguyenthi458@gmail.com",
+      password: "Suong1123@017",
+      role: "Admin",
+      status: "Active",
+      joinedAt: "Mar 13, 2026",
+      lastActive: "Just now",
+    },
+  });
+  console.log("✅ Seeded single client admin user (tuyetsuongnguyenthi458@gmail.com).");
 
   console.log("🎉 Database seeding successfully completed!");
 }
