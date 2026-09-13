@@ -8,6 +8,9 @@ import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { BookOpen, Layers, Clock, ArrowRight, ArrowLeft } from "lucide-react";
 
+export const dynamicParams = true;
+export const revalidate = 60;
+
 interface SeriesPageProps {
   params: Promise<{
     slug: string;
@@ -15,6 +18,13 @@ interface SeriesPageProps {
 }
 
 export async function generateStaticParams() {
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const dbSeries = await prisma.series.findMany({ select: { slug: true } });
+    if (dbSeries && dbSeries.length > 0) {
+      return dbSeries.map((s) => ({ slug: s.slug }));
+    }
+  } catch {}
   return SERIES.map((s) => ({
     slug: s.slug,
   }));

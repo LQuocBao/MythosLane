@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { STORIES } from "@/data/stories";
-import { getStoryBySlugFromDb } from "@/services/db/stories";
+import { getStoryBySlugFromDb, getStoriesPaged } from "@/services/db/stories";
 import StoryReader from "@/components/StoryReader";
 import RelatedStories from "@/components/RelatedStories";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
@@ -9,6 +9,9 @@ import {
   breadcrumbListJsonLd,
 } from "@/services/seo/structured-data";
 
+export const dynamicParams = true;
+export const revalidate = 60; // Enable ISR for instant live rendering of newly created stories
+
 interface StoryPageProps {
   params: Promise<{
     slug: string;
@@ -16,6 +19,13 @@ interface StoryPageProps {
 }
 
 export async function generateStaticParams() {
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const dbStories = await prisma.story.findMany({ select: { slug: true } });
+    if (dbStories && dbStories.length > 0) {
+      return dbStories.map((s) => ({ slug: s.slug }));
+    }
+  } catch {}
   return STORIES.map((story) => ({
     slug: story.slug,
   }));
@@ -26,9 +36,8 @@ export async function generateMetadata({ params }: StoryPageProps) {
   let story = null;
   try {
     story = await getStoryBySlugFromDb(slug);
-  } catch {
-    // fallback
-  }
+  } catch {}
+
   if (!story) {
     story = STORIES.find((s) => s.slug === slug) || null;
   }
@@ -53,11 +62,11 @@ export async function generateMetadata({ params }: StoryPageProps) {
 export default async function StoryDetailPage({ params }: StoryPageProps) {
   const { slug } = await params;
   let story = null;
+
   try {
     story = await getStoryBySlugFromDb(slug);
-  } catch {
-    // fallback
-  }
+  } catch {}
+
   if (!story) {
     story = STORIES.find((s) => s.slug === slug) || null;
   }
@@ -65,6 +74,14 @@ export default async function StoryDetailPage({ params }: StoryPageProps) {
   if (!story) {
     notFound();
   }
+
+  let allRelatedStories = STORIES;
+  try {
+    const paged = await getStoriesPaged({ page: 1, limit: 10 });
+    if (paged.stories && paged.stories.length > 0) {
+      allRelatedStories = paged.stories;
+    }
+  } catch {}
 
   const url = canonicalUrl(`/story/${story.slug}`);
   const articleSchema = storyArticleJsonLd(story, url);
@@ -89,7 +106,7 @@ export default async function StoryDetailPage({ params }: StoryPageProps) {
       />
 
       <StoryReader story={story} />
-      <RelatedStories currentStoryId={story.id} allStories={STORIES} />
+      <RelatedStories currentStoryId={story.id} allStories={allRelatedStories} />
     </>
   );
 }
