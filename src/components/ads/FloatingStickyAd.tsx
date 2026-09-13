@@ -1,16 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { X, Volume2, VolumeX, Maximize2, Play, ExternalLink } from 'lucide-react';
 import clsx from 'clsx';
+import { getStoredAdSettings } from '@/lib/store';
 
 export const FloatingStickyAd: React.FC = () => {
   const [closed, setClosed] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [enabled, setEnabled] = useState(true);
 
-  if (closed) return null;
+  useEffect(() => {
+    try {
+      const settings = getStoredAdSettings();
+      const slot = settings.slots.find(
+        (s) => s.id === 'slot-floating-sticky' || s.placement === 'floating_sticky'
+      );
+      if (slot && slot.enabled === false) {
+        setEnabled(false);
+      }
+    } catch {}
+  }, []);
+
+  if (closed || !enabled) return null;
 
   return (
     <div

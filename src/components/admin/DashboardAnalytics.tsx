@@ -41,6 +41,14 @@ export const DashboardAnalytics: React.FC = () => {
     { name: 'Reading Sidebar Placements', percent: 20, amount: '$685.70 AUD', color: 'bg-emerald-600' },
   ];
 
+  // Traffic Acquisition Sources
+  const trafficSources = [
+    { name: 'Organic Search (Google & Bing)', percent: 62, views: '372,930', color: 'bg-emerald-600' },
+    { name: 'Social Media (Facebook & TikTok)', percent: 22, views: '132,330', color: 'bg-blue-600' },
+    { name: 'Direct Traffic & Bookmarks', percent: 11, views: '66,165', color: 'bg-haven-accent' },
+    { name: 'Referrals & Newsletters', percent: 5, views: '30,075', color: 'bg-purple-600' },
+  ];
+
   // Top Monetised Stories
   const topStories = [
     { title: 'The Amber Sanctuary of Elyria', author: 'Elena Thorne', views: '142,800', impressions: '482,100', revenue: '$892.40 AUD' },
@@ -55,12 +63,18 @@ export const DashboardAnalytics: React.FC = () => {
       {/* Section Header with Timeframe Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-haven-border pb-4">
         <div>
-          <h2 className="text-base font-bold text-haven-primary flex items-center gap-2">
-            <TrendingUp size={18} className="text-haven-accent" />
-            <span>Traffic & Advertising Revenue Analytics</span>
-          </h2>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base font-bold text-haven-primary flex items-center gap-2">
+              <TrendingUp size={18} className="text-haven-accent" />
+              <span>Website Traffic & Ad Revenue Analytics</span>
+            </h2>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              148 active readers now
+            </span>
+          </div>
           <p className="text-xs text-haven-text-muted mt-0.5">
-            Real-time reader impressions, traffic trajectory, and estimated ad earnings.
+            Daily reader traffic volume, acquisition channels, and monetization performance.
           </p>
         </div>
 
@@ -246,6 +260,31 @@ export const DashboardAnalytics: React.FC = () => {
                     <div
                       className={clsx('h-full rounded-full transition-all', p.color)}
                       style={{ width: `${p.percent}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Traffic Acquisition Sources */}
+          <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-3.5">
+            <h3 className="text-sm font-bold text-haven-primary flex items-center gap-2 border-b border-haven-border/60 pb-2.5">
+              <TrendingUp size={16} className="text-haven-accent" />
+              <span>Traffic Acquisition Channels</span>
+            </h3>
+
+            <div className="space-y-2.5">
+              {trafficSources.map((s) => (
+                <div key={s.name} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-haven-text line-clamp-1 text-[11px]">{s.name}</span>
+                    <span className="font-bold text-haven-primary text-[11px]">{s.views} ({s.percent}%)</span>
+                  </div>
+                  <div className="w-full bg-haven-muted rounded-full h-1.5 overflow-hidden">
+                    <div
+                      className={clsx('h-full rounded-full transition-all', s.color)}
+                      style={{ width: `${s.percent}%` }}
                     />
                   </div>
                 </div>

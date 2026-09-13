@@ -6,19 +6,14 @@ import { api } from "@/lib/api";
 import {
   BookOpen,
   Layers,
-  Tag,
-  Eye,
-  Heart,
   MessageSquare,
   AlertTriangle,
   Plus,
-  ArrowRight,
-  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 export const metadata = {
-  title: "Admin Dashboard & Editorial Overview",
+  title: "Admin Dashboard - Website Traffic & Ads",
 };
 
 export default async function AdminDashboardPage() {
@@ -29,129 +24,53 @@ export default async function AdminDashboardPage() {
     api.getReports(),
   ]);
 
-  const statCards = [
-    {
-      title: "Total Stories",
-      value: stats.totalStories,
-      icon: BookOpen,
-      color: "text-haven-primary bg-haven-primary/10",
-      href: "/admin/stories",
-    },
-    {
-      title: "Fiction Series",
-      value: stats.totalSeries,
-      icon: Layers,
-      color: "text-purple-700 bg-purple-50",
-      href: "/admin/series",
-    },
-    {
-      title: "Categories",
-      value: stats.totalCategories,
-      icon: Tag,
-      color: "text-haven-accent bg-haven-accent/15",
-      href: "/admin/categories",
-    },
-    {
-      title: "Total Reads",
-      value: stats.totalViews.toLocaleString(),
-      icon: Eye,
-      color: "text-blue-700 bg-blue-50",
-      href: "/admin/stories",
-    },
-    {
-      title: "Reader Likes",
-      value: stats.totalLikes.toLocaleString(),
-      icon: Heart,
-      color: "text-pink-700 bg-pink-50",
-      href: "/admin/stories",
-    },
-    {
-      title: "Pending Comments",
-      value: stats.pendingComments,
-      icon: MessageSquare,
-      color: "text-amber-700 bg-amber-50",
-      href: "/admin/comments",
-    },
-    {
-      title: "Open Reports",
-      value: stats.openReports,
-      icon: AlertTriangle,
-      color: "text-red-700 bg-red-50",
-      href: "/admin/reports",
-    },
-  ];
-
   return (
     <AdminLayout
-      title="Editorial & Content Dashboard"
-      subtitle="Overview of published stories, reader engagement, comments moderation, and system health."
+      title="Traffic & Editorial Dashboard"
+      subtitle="Real-time website traffic, ad revenue trajectory, serialized stories, and moderation queue."
     >
-      <div className="space-y-8">
-        {/* Top Quick Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm">
-          <div>
-            <h2 className="text-sm font-bold text-haven-primary">
-              Quick Editorial Actions
-            </h2>
-            <p className="text-xs text-haven-text-muted mt-0.5">
-              Draft stories, manage categories, review community comments or configure SEO
-            </p>
+      <div className="space-y-6">
+        {/* Top Direct Shortcuts Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-haven-surface border border-haven-border rounded-haven-lg px-5 py-3 shadow-haven-xs">
+          <div className="flex items-center gap-4 text-xs">
+            <span className="font-bold text-haven-primary flex items-center gap-1.5">
+              <BookOpen size={15} className="text-haven-accent" />
+              <span>{stats.totalStories} Stories</span>
+            </span>
+            <span className="text-haven-border">•</span>
+            <span className="font-bold text-purple-700 flex items-center gap-1.5">
+              <Layers size={15} />
+              <span>{stats.totalSeries} Series</span>
+            </span>
+            <span className="text-haven-border">•</span>
+            <span className="font-bold text-amber-700 flex items-center gap-1.5">
+              <MessageSquare size={15} />
+              <span>{stats.pendingComments} Pending Comments</span>
+            </span>
+            <span className="text-haven-border">•</span>
+            <span className="font-bold text-red-700 flex items-center gap-1.5">
+              <AlertTriangle size={15} />
+              <span>{stats.openReports} Reports</span>
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+
+          <div className="flex items-center gap-2">
+            <Link href="/admin/ads">
+              <Button variant="outline" size="sm" className="cursor-pointer">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                <span>Manage Ads & Revenue</span>
+              </Button>
+            </Link>
             <Link href="/admin/stories/create">
-              <Button size="sm">
+              <Button size="sm" className="cursor-pointer">
                 <Plus size={14} />
                 <span>Write Story</span>
               </Button>
             </Link>
-            <Link href="/admin/categories">
-              <Button variant="outline" size="sm">
-                <Tag size={14} />
-                <span>Categories</span>
-              </Button>
-            </Link>
-            <Link href="/admin/comments">
-              <Button variant="outline" size="sm">
-                <MessageSquare size={14} />
-                <span>Comments ({stats.pendingComments})</span>
-              </Button>
-            </Link>
-            <Link href="/admin/settings">
-              <Button variant="ghost" size="sm">
-                <Settings size={14} />
-                <span>Settings</span>
-              </Button>
-            </Link>
           </div>
         </div>
 
-        {/* Metric Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {statCards.map((stat) => {
-            const Icon = stat.icon;
-            return (
-              <Link
-                key={stat.title}
-                href={stat.href}
-                className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-sm hover:border-haven-primary/40 hover:shadow-haven-md transition-haven group"
-              >
-                <div
-                  className={`w-8 h-8 rounded-haven-sm flex items-center justify-center mb-3 ${stat.color}`}
-                >
-                  <Icon size={16} />
-                </div>
-                <p className="text-xl font-extrabold text-haven-primary group-hover:text-haven-accent transition-haven">
-                  {stat.value}
-                </p>
-                <p className="text-xs text-haven-text-muted font-medium mt-0.5 truncate">
-                  {stat.title}
-                </p>
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Traffic & Engagement Analytics */}
+        {/* Website Traffic & Advertising Analytics (Primary Centerpiece) */}
         <DashboardAnalytics />
 
         {/* Two-column Recent Content & Moderation Activity */}
