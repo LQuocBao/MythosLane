@@ -95,8 +95,7 @@ function StoryFormContent() {
   // Load existing story data if editing
   useEffect(() => {
     if (storyId) {
-      const found = getStoryById(storyId);
-      if (found) {
+      const applyStory = (found: Story) => {
         setExistingStory(found);
         setTitle(found.title);
         setSlug(found.slug);
@@ -108,12 +107,31 @@ function StoryFormContent() {
 
         // Convert parts to HTML
         const html = found.parts
-          .map((p) => p.paragraphs.map((para) => `<p>${para}</p>`).join(""))
-          .join("");
+          ? found.parts
+              .map((p) => (p.paragraphs || []).map((para) => `<p>${para}</p>`).join(""))
+              .join("")
+          : "";
         setContentHtml(html);
-        const allText = found.parts.flatMap((p) => p.paragraphs).join(" ");
+        const allText = found.parts
+          ? found.parts.flatMap((p) => p.paragraphs || []).join(" ")
+          : "";
         const words = allText.trim().split(/\s+/).filter(Boolean).length;
         setWordCount(words);
+      };
+
+      const found = getStoryById(storyId);
+      if (found) {
+        applyStory(found);
+      } else {
+        // Fallback to database API if not found in local store
+        fetch(`/api/stories/${storyId}`)
+          .then((res) => res.json())
+          .then((data) => {
+            if (data?.success && data.story) {
+              applyStory(data.story);
+            }
+          })
+          .catch((err) => console.error("Error fetching story for edit:", err));
       }
     }
   }, [storyId]);
@@ -151,7 +169,7 @@ function StoryFormContent() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
       showToast({
@@ -166,7 +184,7 @@ function StoryFormContent() {
     const categoryObj = categories.find((c) => c.slug === selectedCategory);
 
     const storyToSave: Story = {
-      id: existingStory?.id || `story-${Date.now()}`,
+      id: existingStory?.id || storyId || `story-${Date.now()}`,
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: title.trim(),
       subtitle: existingStory?.subtitle || "",
@@ -215,32 +233,31 @@ function StoryFormContent() {
 
     saveStory(storyToSave);
     setSaved(true);
+
+    try {
+      if (isEditing && (existingStory?.id || storyId)) {
+        const targetId = existingStory?.id || storyId;
+        await fetch(`/api/stories/${targetId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(storyToSave),
+        });
+      } else {
+        await fetch("/api/stories", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(storyToSave),
+        });
+      }
+    } catch (err) {
+      console.warn("Saved to local store, API sync:", err);
+    }
+
     showToast({
       type: "success",
       title: isEditing ? "Story Updated" : "Story Saved",
       message: `"${storyToSave.title}" has been saved successfully.`,
     });
-
-    // Save directly to SQLite database via API
-    (async () => {
-      try {
-        if (isEditing && existingStory?.id) {
-          await fetch(`/api/stories/${existingStory.id}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(storyToSave),
-          });
-        } else {
-          await fetch("/api/stories", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(storyToSave),
-          });
-        }
-      } catch (err) {
-        console.warn("Saved to local store, API sync:", err);
-      }
-    })();
 
     setTimeout(() => {
       router.push("/admin/stories");

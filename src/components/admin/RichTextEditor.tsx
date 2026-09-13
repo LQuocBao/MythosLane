@@ -29,7 +29,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   return (
     <div className="rich-text-editor-container rounded-haven-md overflow-hidden border border-haven-border shadow-haven-xs bg-white">
       <SunEditor
-        defaultValue={value}
+        setContents={value}
         onChange={onChange}
         placeholder={placeholder}
         setDefaultStyle="font-family: inherit; font-size: 15px; color: #0f172a; line-height: 1.75;"
