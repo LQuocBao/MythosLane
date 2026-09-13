@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { DataTable, Column } from "@/components/admin/DataTable";
@@ -8,14 +8,18 @@ import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { AdminComment } from "@/types/admin";
-import { adminComments } from "@/lib/mockData";
+import { getStoredComments, updateCommentStatus, deleteComment } from "@/lib/store";
 import { Search, CheckCircle, EyeOff, Trash2, ExternalLink } from "lucide-react";
 
 export default function AdminCommentsPage() {
-  const [comments, setComments] = useState<AdminComment[]>(adminComments);
+  const [comments, setComments] = useState<AdminComment[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminComment | null>(null);
+
+  useEffect(() => {
+    setComments(getStoredComments());
+  }, []);
 
   const filteredComments = comments.filter((c) => {
     if (statusFilter && c.status !== statusFilter) return false;
@@ -30,7 +34,8 @@ export default function AdminCommentsPage() {
     return true;
   });
 
-  const updateStatus = (id: string, newStatus: AdminComment["status"]) => {
+  const handleUpdateStatus = (id: string, newStatus: AdminComment["status"]) => {
+    updateCommentStatus(id, newStatus);
     setComments(
       comments.map((c) => (c.id === id ? { ...c, status: newStatus } : c))
     );
@@ -38,6 +43,7 @@ export default function AdminCommentsPage() {
 
   const handleDelete = () => {
     if (deleteTarget) {
+      deleteComment(deleteTarget.id);
       setComments(comments.filter((c) => c.id !== deleteTarget.id));
       setDeleteTarget(null);
     }
@@ -125,8 +131,8 @@ export default function AdminCommentsPage() {
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary"
             >
               <option value="">All Statuses</option>
-              <option value="Approved">Approved</option>
               <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
               <option value="Hidden">Hidden</option>
             </select>
           </div>
@@ -139,24 +145,6 @@ export default function AdminCommentsPage() {
           keyExtractor={(c) => c.id}
           actions={(c) => (
             <div className="flex items-center justify-end gap-1.5">
-              {c.status !== "Approved" && (
-                <button
-                  onClick={() => updateStatus(c.id, "Approved")}
-                  className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-haven-sm transition-haven cursor-pointer"
-                  title="Approve comment"
-                >
-                  <CheckCircle size={15} />
-                </button>
-              )}
-              {c.status !== "Hidden" && (
-                <button
-                  onClick={() => updateStatus(c.id, "Hidden")}
-                  className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-haven-sm transition-haven cursor-pointer"
-                  title="Hide comment"
-                >
-                  <EyeOff size={15} />
-                </button>
-              )}
               <Link
                 href={`/story/${c.storySlug}`}
                 target="_blank"
@@ -165,10 +153,28 @@ export default function AdminCommentsPage() {
               >
                 <ExternalLink size={15} />
               </Link>
+              {c.status !== "Approved" && (
+                <button
+                  onClick={() => handleUpdateStatus(c.id, "Approved")}
+                  className="p-1.5 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 rounded-haven-sm transition-haven cursor-pointer"
+                  title="Approve comment"
+                >
+                  <CheckCircle size={15} />
+                </button>
+              )}
+              {c.status !== "Hidden" && (
+                <button
+                  onClick={() => handleUpdateStatus(c.id, "Hidden")}
+                  className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-haven-sm transition-haven cursor-pointer"
+                  title="Hide comment"
+                >
+                  <EyeOff size={15} />
+                </button>
+              )}
               <button
                 onClick={() => setDeleteTarget(c)}
                 className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-haven-sm transition-haven cursor-pointer"
-                title="Delete comment"
+                title="Delete comment permanently"
               >
                 <Trash2 size={15} />
               </button>
@@ -176,7 +182,7 @@ export default function AdminCommentsPage() {
           )}
         />
 
-        {/* Delete Confirmation Modal */}
+        {/* Delete Modal */}
         <ConfirmModal
           isOpen={!!deleteTarget}
           onClose={() => setDeleteTarget(null)}

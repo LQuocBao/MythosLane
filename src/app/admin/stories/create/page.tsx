@@ -1,47 +1,55 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { Button } from "@/components/ui/Button";
-import { CATEGORIES, STORIES } from "@/data/stories";
+import { CATEGORIES } from "@/data/stories";
+import { getStoryById, saveStory, getStoredStories } from "@/lib/store";
+import { Story } from "@/types/story";
 import {
   ArrowLeft,
   Save,
   Upload,
   Search,
   ChevronDown,
-  Undo,
-  Redo,
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Link as LinkIcon,
-  Image as ImageIcon,
-  Video,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
-  List,
-  ListOrdered,
-  Indent,
-  Outdent,
-  Table as TableIcon,
-  Quote,
-  Code,
-  Smile,
   CheckCircle2,
   X,
 } from "lucide-react";
+import { showToast } from "@/components/ui/Toast";
 
-export default function CreateStoryPage() {
+function extractParagraphs(html: string): string[] {
+  if (!html) return [""];
+  // Simple parser to extract clean text paragraphs from HTML
+  const div = document.createElement("div");
+  div.innerHTML = html;
+  const pTags = div.querySelectorAll("p");
+  if (pTags.length > 0) {
+    const list: string[] = [];
+    pTags.forEach((p) => {
+      const text = p.innerText.trim();
+      if (text) list.push(text);
+    });
+    if (list.length > 0) return list;
+  }
+  return html
+    .split(/<\/?(?:p|br|div)[^>]*>/gi)
+    .map((s) => s.replace(/<[^>]+>/g, "").trim())
+    .filter(Boolean);
+}
+
+function StoryFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const storyId = searchParams.get("id");
+  const isEditing = Boolean(storyId);
 
-  // Core fields matching screenshot
+  const [existingStory, setExistingStory] = useState<Story | null>(null);
+
+  // Core fields
   const [featuredImageUrl, setFeaturedImageUrl] = useState(
     "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1200&auto=format&fit=crop"
   );
@@ -58,12 +66,37 @@ export default function CreateStoryPage() {
   const [saved, setSaved] = useState(false);
   const [wordCount, setWordCount] = useState(62);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const editorRef = useRef<HTMLDivElement>(null);
+
+  // Load existing story data if editing
+  useEffect(() => {
+    if (storyId) {
+      const found = getStoryById(storyId);
+      if (found) {
+        setExistingStory(found);
+        setTitle(found.title);
+        setSlug(found.slug);
+        setSelectedCategory(found.categorySlug);
+        setTags(found.tags ? found.tags.join(", ") : "");
+        setFeaturedImageUrl(found.coverImage);
+        if (found.prevChapter?.slug) setPrevChapter(found.prevChapter.slug);
+        if (found.nextChapter?.slug) setNextChapter(found.nextChapter.slug);
+
+        // Convert parts to HTML
+        const html = found.parts
+          .map((p) => p.paragraphs.map((para) => `<p>${para}</p>`).join(""))
+          .join("");
+        setContentHtml(html);
+        const allText = found.parts.flatMap((p) => p.paragraphs).join(" ");
+        const words = allText.trim().split(/\s+/).filter(Boolean).length;
+        setWordCount(words);
+      }
+    }
+  }, [storyId]);
 
   // Auto-generate slug when title changes
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (!slug || slug === title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
+    if (!isEditing && (!slug || slug === title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""))) {
       setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
     }
   };
@@ -82,40 +115,121 @@ export default function CreateStoryPage() {
     }
   };
 
-  // Rich Text Editor formatting commands
-  const executeCommand = (command: string, value: string = "") => {
+  const handleContentChange = (content: string) => {
+    setContentHtml(content);
     if (typeof document !== "undefined") {
-      document.execCommand(command, false, value);
-      if (editorRef.current) {
-        setContentHtml(editorRef.current.innerHTML);
-        updateWordCount(editorRef.current.innerText);
-      }
+      const div = document.createElement("div");
+      div.innerHTML = content;
+      const text = div.innerText || div.textContent || "";
+      const words = text.trim().split(/\s+/).filter(Boolean).length;
+      setWordCount(words);
     }
-  };
-
-  const updateWordCount = (text: string) => {
-    const words = text.trim().split(/\s+/).filter(Boolean).length;
-    setWordCount(words);
-  };
-
-  const handleEditorInput = (e: React.FormEvent<HTMLDivElement>) => {
-    const target = e.currentTarget;
-    setContentHtml(target.innerHTML);
-    updateWordCount(target.innerText);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!title.trim()) {
+      showToast({
+        type: "warning",
+        title: "Validation Error",
+        message: "Please enter a story title before saving.",
+      });
+      return;
+    }
+
+    const paragraphs = extractParagraphs(contentHtml);
+    const categoryObj = CATEGORIES.find((c) => c.slug === selectedCategory);
+
+    const storyToSave: Story = {
+      id: existingStory?.id || `story-${Date.now()}`,
+      slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      title: title.trim(),
+      subtitle: existingStory?.subtitle || "",
+      category: categoryObj?.name || "Drama",
+      categorySlug: selectedCategory,
+      coverImage: featuredImageUrl,
+      coverImageAlt: title,
+      publishedDate:
+        existingStory?.publishedDate ||
+        new Date().toLocaleDateString("en-AU", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        }),
+      publishedIso: existingStory?.publishedIso || new Date().toISOString(),
+      excerpt:
+        paragraphs[0]?.slice(0, 160) + (paragraphs[0]?.length > 160 ? "..." : "") ||
+        "Captivating Australian story.",
+      parts: [
+        {
+          partNumber: 1,
+          partTitle: "Part 1",
+          paragraphs: paragraphs.length > 0 ? paragraphs : ["Story content..."],
+        },
+      ],
+      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      viewsCount: existingStory?.viewsCount || 120,
+      likesCount: existingStory?.likesCount || 15,
+      sharesCount: existingStory?.sharesCount || 3,
+      author: existingStory?.author || {
+        name: "Editorial Staff",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120",
+        role: "Senior Fiction Editor",
+      },
+      seriesId: existingStory?.seriesId,
+      seriesTitle: existingStory?.seriesTitle,
+      seriesSlug: existingStory?.seriesSlug,
+      chapterNumber: existingStory?.chapterNumber,
+      prevChapter: prevChapter
+        ? { id: "prev", slug: prevChapter, title: "Previous Chapter" }
+        : undefined,
+      nextChapter: nextChapter
+        ? { id: "next", slug: nextChapter, title: "Next Chapter" }
+        : undefined,
+    };
+
+    saveStory(storyToSave);
     setSaved(true);
+    showToast({
+      type: "success",
+      title: isEditing ? "Story Updated" : "Story Saved",
+      message: `"${storyToSave.title}" has been saved successfully.`,
+    });
+
+    // Save directly to SQLite database via API
+    (async () => {
+      try {
+        if (isEditing && existingStory?.id) {
+          await fetch(`/api/stories/${existingStory.id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(storyToSave),
+          });
+        } else {
+          await fetch("/api/stories", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(storyToSave),
+          });
+        }
+      } catch (err) {
+        console.warn("Saved to local store, API sync:", err);
+      }
+    })();
+
     setTimeout(() => {
       router.push("/admin/stories");
-    }, 800);
+    }, 700);
   };
 
   return (
     <AdminLayout
-      title="Add New Story"
-      subtitle="Complete the post content, featured image, taxonomy, and chapter sequence."
+      title={isEditing ? `Edit Story: ${title || "Loading..."}` : "Add New Story"}
+      subtitle={
+        isEditing
+          ? "Update the post content, featured image, taxonomy, and chapter sequence."
+          : "Complete the post content, featured image, taxonomy, and chapter sequence."
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-6 max-w-6xl pb-16">
         {/* Top Action Bar */}
@@ -135,7 +249,7 @@ export default function CreateStoryPage() {
             </Link>
             <Button type="submit" size="sm" className="shadow-haven-sm">
               <Save size={15} />
-              <span>{saved ? "Publishing..." : "Save & Publish Story"}</span>
+              <span>{saved ? "Saving..." : isEditing ? "Save & Update Story" : "Save & Publish Story"}</span>
             </Button>
           </div>
         </div>
@@ -143,23 +257,18 @@ export default function CreateStoryPage() {
         {saved && (
           <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-800 text-xs font-semibold animate-fadeIn">
             <CheckCircle2 size={16} />
-            <span>Story published successfully! Redirecting to stories list...</span>
+            <span>{isEditing ? "Story updated successfully!" : "Story published successfully!"} Redirecting to stories list...</span>
           </div>
         )}
 
-        {/* MAIN CARD CONTAINER MATCHING USER'S SCREENSHOT */}
-        <div className="bg-white border border-[#cfd6dd] rounded-xl p-5 sm:p-7 shadow-xs space-y-6">
-          {/* Helper caption from screenshot */}
-          <div className="text-[11px] text-neutral-400 font-medium">
-            Complete the post content...
-          </div>
-
-          {/* ROW 1: Featured image URL (Left) & Title + Slug (Right) */}
+        {/* MAIN CARD CONTAINER */}
+        <div className="bg-white border border-[#cfd6dd] rounded-xl p-6 shadow-xs space-y-6">
+          {/* Top Row: Featured Image + Story Meta */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Column: Featured image URL */}
+            {/* Left: Featured Image Box */}
             <div className="lg:col-span-5 space-y-2">
               <label className="block text-xs font-semibold text-[#1e293b]">
-                Featured image URL
+                Featured Image
               </label>
 
               <div className="bg-[#f8f9fa] border border-[#d8dce2] rounded-lg p-3.5 space-y-2.5">
@@ -168,7 +277,7 @@ export default function CreateStoryPage() {
                   value={featuredImageUrl}
                   onChange={(e) => setFeaturedImageUrl(e.target.value)}
                   placeholder="Paste image URL here"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
 
                 <div className="relative flex items-center justify-center my-1.5">
@@ -178,471 +287,175 @@ export default function CreateStoryPage() {
                   </span>
                 </div>
 
-                <div className="flex justify-center">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-neutral-50 border border-[#cbd5e1] rounded-md text-xs font-semibold text-[#334155] shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-                  >
-                    <Upload size={13} className="text-[#64748b]" />
-                    <span>Choose image</span>
-                  </button>
-                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Upload size={14} className="text-[#64748b]" />
+                  <span>Upload local file</span>
+                </button>
 
-                {/* Preview Thumbnail if available */}
-                {featuredImageUrl && (
-                  <div className="relative aspect-16/9 w-full rounded-md overflow-hidden bg-neutral-200 border border-[#cbd5e1] mt-2 group">
-                    <Image
-                      src={featuredImageUrl}
-                      alt="Featured image preview"
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, 360px"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFeaturedImageUrl("")}
-                      className="absolute top-1.5 right-1.5 bg-black/60 hover:bg-black text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="Remove image"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                )}
+                {/* Image Preview */}
+                <div className="relative w-full aspect-video rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0]">
+                  <Image
+                    src={featuredImageUrl}
+                    alt="Featured Image Preview"
+                    fill
+                    className="object-cover"
+                    sizes="400px"
+                  />
+                  <span className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                    Aspect 16:9
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Right Column: Title * & Slug */}
+            {/* Right: Metadata fields */}
             <div className="lg:col-span-7 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                  Title <span className="text-red-500">*</span>
+                  Story Title *
                 </label>
                 <input
                   type="text"
                   required
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="Enter story title"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  placeholder="e.g. IT HURT, SO HE STOPPED. THEN THE MOUNTAIN REVEALED..."
+                  className="w-full bg-white border border-[#cbd5e1] rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-bold uppercase text-[#0f172a] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                  Slug
+                  URL Slug
                 </label>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="url-friendly-slug"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ROW 2: Categories / Tags & Prev Chapter / Next Chapter */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
-            {/* Categories */}
-            <div>
-              <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                Categories
-              </label>
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-                />
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg pl-9 pr-8 py-2.5 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none cursor-pointer"
-                >
-                  <option value="" disabled>
-                    Select categories
-                  </option>
-                  {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={14}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-                />
-              </div>
-            </div>
-
-            {/* Tags */}
-            <div>
-              <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                Tags
-              </label>
-              <div className="relative">
-                <Search
-                  size={14}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-                />
-                <input
-                  type="text"
-                  value={tags}
-                  onChange={(e) => setTags(e.target.value)}
-                  placeholder="Select tags"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg pl-9 pr-3 py-2.5 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Prev chapter */}
-            <div>
-              <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                Prev chapter
-              </label>
-              <div className="relative">
-                <select
-                  value={prevChapter}
-                  onChange={(e) => setPrevChapter(e.target.value)}
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 pr-8 py-2.5 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none cursor-pointer"
-                >
-                  <option value="">No chapter</option>
-                  {STORIES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={14}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-                />
-              </div>
-            </div>
-
-            {/* Next chapter */}
-            <div>
-              <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                Next chapter
-              </label>
-              <div className="relative">
-                <select
-                  value={nextChapter}
-                  onChange={(e) => setNextChapter(e.target.value)}
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 pr-8 py-2.5 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 appearance-none cursor-pointer"
-                >
-                  <option value="">No chapter</option>
-                  {STORIES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={14}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ROW 3: DESCRIPTION (TINYMCE-STYLE RICH TEXT EDITOR) */}
-          <div className="pt-2 space-y-1.5">
-            <label className="block text-xs font-semibold text-[#1e293b]">
-              Description
-            </label>
-
-            {/* WYSIWYG Editor Container */}
-            <div className="border border-[#cbd5e1] rounded-lg overflow-hidden bg-white shadow-2xs">
-              {/* Menu Bar (File, Edit, View, Insert, Format, Tools, Table, Help) */}
-              <div className="bg-[#f8f9fa] border-b border-[#e2e8f0] px-3 py-1.5 flex items-center gap-4 text-xs text-[#475569] select-none">
-                {["File", "Edit", "View", "Insert", "Format", "Tools", "Table", "Help"].map(
-                  (item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className="hover:text-blue-600 hover:bg-neutral-200/60 px-1.5 py-0.5 rounded transition-colors text-[11px] font-medium"
-                    >
-                      {item}
-                    </button>
-                  )
-                )}
-              </div>
-
-              {/* Formatting Toolbar */}
-              <div className="bg-white border-b border-[#e2e8f0] px-2 py-1.5 flex items-center flex-wrap gap-1 text-neutral-600 select-none">
-                {/* Undo / Redo */}
-                <button
-                  type="button"
-                  onClick={() => executeCommand("undo")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Undo (Ctrl+Z)"
-                >
-                  <Undo size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("redo")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Redo (Ctrl+Y)"
-                >
-                  <Redo size={14} />
-                </button>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Format Dropdown */}
-                <select
-                  onChange={(e) => executeCommand("formatBlock", e.target.value)}
-                  defaultValue="p"
-                  className="text-xs bg-white border border-neutral-200 rounded px-2 py-1 text-neutral-700 focus:outline-none cursor-pointer"
-                >
-                  <option value="p">Paragraph</option>
-                  <option value="h1">Heading 1</option>
-                  <option value="h2">Heading 2</option>
-                  <option value="h3">Heading 3</option>
-                  <option value="blockquote">Blockquote</option>
-                  <option value="pre">Preformatted</option>
-                </select>
-
-                {/* Font Dropdown */}
-                <select
-                  onChange={(e) => executeCommand("fontName", e.target.value)}
-                  defaultValue="Inter"
-                  className="text-xs bg-white border border-neutral-200 rounded px-2 py-1 text-neutral-700 focus:outline-none cursor-pointer max-w-[130px]"
-                >
-                  <option value="Inter,ui-sans-serif">Inter,ui-sans-s...</option>
-                  <option value="Georgia,serif">Georgia (Serif)</option>
-                  <option value="Arial,sans-serif">Arial</option>
-                  <option value="Times New Roman,serif">Times New Roman</option>
-                </select>
-
-                {/* Font Size Dropdown */}
-                <select
-                  onChange={(e) => executeCommand("fontSize", e.target.value)}
-                  defaultValue="3"
-                  className="text-xs bg-white border border-neutral-200 rounded px-2 py-1 text-neutral-700 focus:outline-none cursor-pointer"
-                >
-                  <option value="1">12px</option>
-                  <option value="2">13px</option>
-                  <option value="3">14px</option>
-                  <option value="4">16px</option>
-                  <option value="5">18px</option>
-                </select>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Basic Formatting: B, I, U, S */}
-                <button
-                  type="button"
-                  onClick={() => executeCommand("bold")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-700 hover:text-black font-bold text-xs w-7 h-7 flex items-center justify-center"
-                  title="Bold (Ctrl+B)"
-                >
-                  <Bold size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("italic")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-700 hover:text-black italic text-xs w-7 h-7 flex items-center justify-center"
-                  title="Italic (Ctrl+I)"
-                >
-                  <Italic size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("underline")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-700 hover:text-black underline text-xs w-7 h-7 flex items-center justify-center"
-                  title="Underline (Ctrl+U)"
-                >
-                  <Underline size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("strikeThrough")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-700 hover:text-black text-xs w-7 h-7 flex items-center justify-center"
-                  title="Strikethrough"
-                >
-                  <Strikethrough size={14} />
-                </button>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Link, Image, Video */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const url = prompt("Enter link URL:");
-                    if (url) executeCommand("createLink", url);
-                  }}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Insert link"
-                >
-                  <LinkIcon size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const url = prompt("Enter image URL:");
-                    if (url) executeCommand("insertImage", url);
-                  }}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Insert image"
-                >
-                  <ImageIcon size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => alert("Video embed modal demo")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Insert video"
-                >
-                  <Video size={14} />
-                </button>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Alignments */}
-                <button
-                  type="button"
-                  onClick={() => executeCommand("justifyLeft")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Align left"
-                >
-                  <AlignLeft size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("justifyCenter")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Align center"
-                >
-                  <AlignCenter size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("justifyRight")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Align right"
-                >
-                  <AlignRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("justifyFull")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Justify"
-                >
-                  <AlignJustify size={14} />
-                </button>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Lists & Indents */}
-                <button
-                  type="button"
-                  onClick={() => executeCommand("insertUnorderedList")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Bullet list"
-                >
-                  <List size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("insertOrderedList")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Numbered list"
-                >
-                  <ListOrdered size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("outdent")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Decrease indent"
-                >
-                  <Outdent size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("indent")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Increase indent"
-                >
-                  <Indent size={14} />
-                </button>
-
-                <div className="h-4 w-[1px] bg-neutral-200 mx-1" />
-
-                {/* Extra widgets: Table, Quote, Code, Smile */}
-                <button
-                  type="button"
-                  onClick={() => alert("Insert Table")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Table"
-                >
-                  <TableIcon size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("formatBlock", "blockquote")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Blockquote"
-                >
-                  <Quote size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => executeCommand("formatBlock", "pre")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Code block"
-                >
-                  <Code size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => alert("Emoji picker")}
-                  className="p-1.5 hover:bg-neutral-100 rounded text-neutral-600 hover:text-neutral-900"
-                  title="Insert emoji"
-                >
-                  <Smile size={14} />
-                </button>
-                <span className="p-1.5 text-xs font-serif text-neutral-600 hover:bg-neutral-100 rounded cursor-pointer select-none">
-                  Ω
-                </span>
-              </div>
-
-              {/* Text Writing Area */}
-              <div
-                ref={editorRef}
-                contentEditable
-                suppressContentEditableWarning
-                onInput={handleEditorInput}
-                dangerouslySetInnerHTML={{ __html: contentHtml }}
-                className="min-h-[280px] max-h-[500px] overflow-y-auto p-4 sm:p-5 text-[#1e293b] text-sm leading-relaxed focus:outline-none font-sans"
-              />
-
-              {/* Status Bar */}
-              <div className="bg-[#f8f9fa] border-t border-[#e2e8f0] px-3 py-1.5 flex items-center justify-between text-[11px] text-[#64748b]">
-                <div className="flex items-center gap-2">
-                  <span>p</span>
-                  <span>•</span>
-                  <span>{wordCount} words</span>
+                <div className="flex items-center">
+                  <span className="bg-[#f1f5f9] border border-r-0 border-[#cbd5e1] rounded-l-md px-3 py-2 text-xs text-[#64748b] font-mono">
+                    /story/
+                  </span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="it-hurt-so-he-stopped"
+                    className="w-full bg-white border border-[#cbd5e1] rounded-r-md px-3 py-2 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  />
                 </div>
-                <div>Powered by Story Editor</div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
+                    Category *
+                  </label>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
+                    Tags (comma separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={tags}
+                    onChange={(e) => setTags(e.target.value)}
+                    placeholder="Drama, Outback, Mystery"
+                    className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              {/* Chapter Sequencing Connections */}
+              <div className="pt-2 border-t border-[#e2e8f0]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748b] mb-2">
+                  Chapter Sequencing (Optional)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-[#64748b] mb-1">
+                      Previous Chapter Slug
+                    </label>
+                    <input
+                      type="text"
+                      value={prevChapter}
+                      onChange={(e) => setPrevChapter(e.target.value)}
+                      placeholder="e.g. chapter-1-slug"
+                      className="w-full bg-[#f8f9fa] border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#64748b] mb-1">
+                      Next Chapter Slug
+                    </label>
+                    <input
+                      type="text"
+                      value={nextChapter}
+                      onChange={(e) => setNextChapter(e.target.value)}
+                      placeholder="e.g. chapter-3-slug"
+                      className="w-full bg-[#f8f9fa] border border-[#cbd5e1] rounded-md px-2.5 py-1.5 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+
+          {/* Bottom Row: Story Content Editor */}
+          <div className="space-y-2 pt-2 border-t border-[#e2e8f0]">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-[#1e293b]">
+                Story Content (Advanced Rich Text)
+              </label>
+              <span className="text-[11px] text-[#64748b] font-medium">
+                {wordCount} words
+              </span>
+            </div>
+
+            <RichTextEditor
+              value={contentHtml}
+              onChange={handleContentChange}
+              placeholder="Write or paste your story content here..."
+              minHeight="380px"
+            />
           </div>
         </div>
       </form>
     </AdminLayout>
+  );
+}
+
+export default function CreateStoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminLayout title="Loading Story Editor..." subtitle="Please wait...">
+          <div className="p-12 text-center text-xs text-neutral-400">
+            Loading editor...
+          </div>
+        </AdminLayout>
+      }
+    >
+      <StoryFormContent />
+    </Suspense>
   );
 }

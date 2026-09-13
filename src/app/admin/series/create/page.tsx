@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { CATEGORIES, STORIES } from "@/data/stories";
+import { CATEGORIES } from "@/data/stories";
+import { getStoredStories, getStoredSeries, getSeriesById, saveSeries } from "@/lib/store";
+import { Series, Story } from "@/types/story";
 import {
   ArrowLeft,
   Save,
@@ -20,9 +21,16 @@ import {
   BookOpen,
   ArrowRight,
 } from "lucide-react";
+import { showToast } from "@/components/ui/Toast";
 
-export default function CreateSeriesPage() {
+function SeriesFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const seriesId = searchParams.get("id");
+  const isEditing = Boolean(seriesId);
+
+  const [existingSeries, setExistingSeries] = useState<Series | null>(null);
+  const [availableStories, setAvailableStories] = useState<Story[]>([]);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -40,9 +48,37 @@ export default function CreateSeriesPage() {
   const [saved, setSaved] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Load available stories & existing series on mount
+  useEffect(() => {
+    const allStories = getStoredStories();
+    setAvailableStories(allStories);
+
+    if (seriesId) {
+      const found = getSeriesById(seriesId);
+      if (found) {
+        setExistingSeries(found);
+        setTitle(found.title);
+        setSlug(found.slug);
+        setDescription(found.description);
+        setCategorySlug(found.categorySlug);
+        setStatus(found.status);
+        setCoverImage(found.coverImage);
+        if (found.chapters && found.chapters.length > 0) {
+          setSelectedChapterIds(found.chapters.map((ch) => ch.id));
+        } else {
+          // Find stories with this seriesSlug
+          const matching = allStories.filter((s) => s.seriesSlug === found.slug || s.seriesId === found.id);
+          if (matching.length > 0) {
+            setSelectedChapterIds(matching.map((s) => s.id));
+          }
+        }
+      }
+    }
+  }, [seriesId]);
+
   const handleTitleChange = (val: string) => {
     setTitle(val);
-    if (!slug || slug === title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")) {
+    if (!isEditing && (!slug || slug === title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""))) {
       setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""));
     }
   };
@@ -71,16 +107,66 @@ export default function CreateSeriesPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!title.trim()) {
+      showToast({
+        type: "warning",
+        title: "Validation Error",
+        message: "Please enter a series title before saving.",
+      });
+      return;
+    }
+
+    const catObj = CATEGORIES.find((c) => c.slug === categorySlug);
+
+    // Build chapter sequence objects
+    const chapters = selectedChapterIds
+      .map((chId, idx) => {
+        const found = availableStories.find((s) => s.id === chId);
+        if (!found) return null;
+        return {
+          id: found.id,
+          slug: found.slug,
+          title: found.title,
+          chapterNumber: idx + 1,
+        };
+      })
+      .filter(Boolean) as { id: string; slug: string; title: string; chapterNumber: number }[];
+
+    const seriesToSave: Series = {
+      id: existingSeries?.id || `series-${Date.now()}`,
+      slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      title: title.trim(),
+      description: description.trim(),
+      coverImage,
+      category: catObj?.name || "Outback & Farm",
+      categorySlug,
+      totalChapters: chapters?.length || 1,
+      viewsCount: existingSeries?.viewsCount || 2500,
+      status,
+      chapters,
+    };
+
+    saveSeries(seriesToSave);
     setSaved(true);
+    showToast({
+      type: "success",
+      title: isEditing ? "Series Updated" : "Series Created",
+      message: `"${seriesToSave.title}" has been saved successfully.`,
+    });
+
     setTimeout(() => {
       router.push("/admin/series");
-    }, 800);
+    }, 700);
   };
 
   return (
     <AdminLayout
-      title="Create New Series"
-      subtitle="Group related story entries into a sequential fiction saga with next/previous chapter navigation."
+      title={isEditing ? `Edit Series: ${title || "Loading..."}` : "Create New Series"}
+      subtitle={
+        isEditing
+          ? "Update series overview, cover art, and sequence ordering of attached story chapters."
+          : "Group related story entries into a sequential fiction saga with next/previous chapter navigation."
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-6 max-w-5xl pb-16">
         {/* Top Action Bar */}
@@ -100,7 +186,7 @@ export default function CreateSeriesPage() {
             </Link>
             <Button type="submit" size="sm" className="shadow-haven-sm">
               <Save size={15} />
-              <span>{saved ? "Saving..." : "Save Series"}</span>
+              <span>{saved ? "Saving..." : isEditing ? "Save & Update Series" : "Save Series"}</span>
             </Button>
           </div>
         </div>
@@ -108,7 +194,7 @@ export default function CreateSeriesPage() {
         {saved && (
           <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-800 text-xs font-semibold animate-fadeIn">
             <CheckCircle2 size={16} />
-            <span>Series saved successfully! Redirecting...</span>
+            <span>{isEditing ? "Series updated successfully!" : "Series saved successfully!"} Redirecting...</span>
           </div>
         )}
 
@@ -142,51 +228,39 @@ export default function CreateSeriesPage() {
                   </span>
                 </div>
 
-                <div className="flex justify-center">
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-white hover:bg-neutral-50 border border-[#cbd5e1] rounded-md text-xs font-semibold text-[#334155] shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-                  >
-                    <Upload size={13} className="text-[#64748b]" />
-                    <span>Choose image</span>
-                  </button>
-                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Upload size={14} className="text-[#64748b]" />
+                  <span>Upload local cover</span>
+                </button>
 
-                {coverImage && (
-                  <div className="relative aspect-16/9 w-full rounded-md overflow-hidden bg-neutral-200 border border-[#cbd5e1] mt-2 group">
-                    <Image
-                      src={coverImage}
-                      alt="Series cover preview"
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, 360px"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setCoverImage("")}
-                      className="absolute top-1.5 right-1.5 bg-black/60 hover:bg-black text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      title="Remove image"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                )}
+                <div className="relative w-full aspect-3/4 rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0]">
+                  <Image
+                    src={coverImage}
+                    alt="Cover Preview"
+                    fill
+                    className="object-cover"
+                    sizes="320px"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Right Details */}
+            {/* Right Meta Info */}
             <div className="lg:col-span-7 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                  Series Title <span className="text-red-500">*</span>
+                  Series Title *
                 </label>
                 <input
                   type="text"
@@ -194,20 +268,38 @@ export default function CreateSeriesPage() {
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="e.g. The Darling Downs Farm Saga"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full bg-white border border-[#cbd5e1] rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                  Slug
+                  URL Slug
                 </label>
-                <input
-                  type="text"
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  placeholder="the-darling-downs-farm-saga"
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                <div className="flex items-center">
+                  <span className="bg-[#f1f5f9] border border-r-0 border-[#cbd5e1] rounded-l-md px-3 py-2 text-xs text-[#64748b] font-mono">
+                    /series/
+                  </span>
+                  <input
+                    type="text"
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="the-darling-downs-farm-saga"
+                    className="w-full bg-white border border-[#cbd5e1] rounded-r-md px-3 py-2 text-xs font-mono text-[#0f172a] focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
+                  Synopsis / Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Brief summary of the entire saga arc..."
+                  className="w-full bg-white border border-[#cbd5e1] rounded-md p-3 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 font-sans"
                 />
               </div>
 
@@ -219,7 +311,7 @@ export default function CreateSeriesPage() {
                   <select
                     value={categorySlug}
                     onChange={(e) => setCategorySlug(e.target.value)}
-                    className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
                     {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
                       <option key={c.slug} value={c.slug}>
@@ -231,129 +323,128 @@ export default function CreateSeriesPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                    Publication Status
+                    Status
                   </label>
                   <select
                     value={status}
-                    onChange={(e) =>
-                      setStatus(e.target.value as "Ongoing" | "Completed")
-                    }
-                    className="w-full bg-white border border-[#cbd5e1] rounded-lg px-3.5 py-2.5 text-xs text-[#1e293b] focus:outline-none focus:border-blue-500"
+                    onChange={(e) => setStatus(e.target.value as "Ongoing" | "Completed")}
+                    className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
-                    <option value="Ongoing">Ongoing (Adding more chapters)</option>
-                    <option value="Completed">Completed</option>
+                    <option value="Ongoing">Ongoing (More chapters planned)</option>
+                    <option value="Completed">Completed (Full saga concluded)</option>
                   </select>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
-                  Series Synopsis / Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe the overarching plot, characters, and drama..."
-                  className="w-full bg-white border border-[#cbd5e1] rounded-lg p-3 text-xs text-[#1e293b] focus:outline-none focus:border-blue-500"
-                />
               </div>
             </div>
           </div>
         </div>
 
-        {/* 2. Chapter Sequencing Manager */}
-        <div className="bg-white border border-[#cfd6dd] rounded-xl p-6 shadow-xs space-y-5">
+        {/* 2. Chapter Sequencing Management */}
+        <div className="bg-white border border-[#cfd6dd] rounded-xl p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-[#1e293b] flex items-center gap-2">
-                <BookOpen size={16} className="text-blue-600" />
-                <span>Chapter Sequencing & Progression</span>
+                <BookOpen size={16} className="text-haven-accent" />
+                <span>Chapter Progression Sequence</span>
               </h3>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Ordered chapters will automatically display "Next Chapter →" and "← Previous Chapter" buttons on the reader page.
+              <p className="text-xs text-[#64748b] mt-0.5">
+                Add stories in the exact order they should be read by users.
               </p>
             </div>
+            <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
+              {selectedChapterIds.length} Chapters Attached
+            </span>
           </div>
 
-          {/* Add Chapter Selector */}
-          <div className="flex items-center gap-3 bg-[#f8f9fa] border border-[#e2e8f0] p-3 rounded-lg">
+          {/* Add story dropdown */}
+          <div className="flex items-center gap-2 pt-1">
             <select
-              id="chapter-selector"
+              id="storySelectPicker"
+              className="flex-1 bg-[#f8f9fa] border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500"
               defaultValue=""
-              onChange={(e) => {
-                if (e.target.value) {
-                  handleAddChapter(e.target.value);
-                  e.target.value = "";
-                }
-              }}
-              className="flex-1 bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:border-blue-500"
             >
               <option value="" disabled>
-                + Assign an existing story/chapter to this series sequence...
+                Select a published story to attach as next chapter...
               </option>
-              {STORIES.filter((s) => !selectedChapterIds.includes(s.id)).map(
-                (s) => (
+              {availableStories
+                .filter((s) => !selectedChapterIds.includes(s.id))
+                .map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.title}
+                    {s.title} ({s.category})
                   </option>
-                )
-              )}
+                ))}
             </select>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                const el = document.getElementById("storySelectPicker") as HTMLSelectElement;
+                if (el && el.value) {
+                  handleAddChapter(el.value);
+                  el.value = "";
+                }
+              }}
+            >
+              <Plus size={14} />
+              <span>Attach Chapter</span>
+            </Button>
           </div>
 
           {/* Chapters List */}
-          <div className="space-y-2.5">
-            {selectedChapterIds.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-4 text-center italic">
-                No chapters added yet. Assign stories above to build the sequence.
-              </p>
-            ) : (
-              selectedChapterIds.map((id, index) => {
-                const story = STORIES.find((s) => s.id === id);
-                if (!story) return null;
-                return (
-                  <div
-                    key={id}
-                    className="flex items-center justify-between p-3 bg-white border border-[#e2e8f0] rounded-lg shadow-2xs hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0 border border-blue-100">
-                        {index + 1}
+          <div className="space-y-2 pt-2">
+            {selectedChapterIds.map((chId, idx) => {
+              const story = availableStories.find((s) => s.id === chId);
+              return (
+                <div
+                  key={chId}
+                  className="flex items-center justify-between p-3 bg-[#f8f9fa] border border-[#e2e8f0] rounded-lg text-xs"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-[11px] shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div className="truncate">
+                      <span className="font-bold text-[#0f172a] block truncate">
+                        {story?.title || chId}
                       </span>
-                      <div className="min-w-0">
-                        <span className="text-xs font-bold text-[#1e293b] block truncate">
-                          Chapter {index + 1}: {story.title}
-                        </span>
-                        <span className="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5">
-                          <span>{story.category}</span>
-                          <span>•</span>
-                          <span>{story.parts.length} parts</span>
-                          {index < selectedChapterIds.length - 1 && (
-                            <span className="text-blue-600 font-semibold flex items-center gap-0.5 ml-2">
-                              <span>Next: Chapter {index + 2}</span>
-                              <ArrowRight size={11} />
-                            </span>
-                          )}
-                        </span>
-                      </div>
+                      <span className="text-[10px] text-[#64748b] font-mono">
+                        /story/{story?.slug}
+                      </span>
                     </div>
+                  </div>
 
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleRemoveChapter(id)}
-                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
-                      title="Remove from series"
+                      onClick={() => handleRemoveChapter(chId)}
+                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                      title="Detach chapter from series"
                     >
                       <Trash2 size={14} />
                     </button>
                   </div>
-                );
-              })
-            )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </form>
     </AdminLayout>
+  );
+}
+
+export default function CreateSeriesPage() {
+  return (
+    <Suspense
+      fallback={
+        <AdminLayout title="Loading Series..." subtitle="Please wait...">
+          <div className="p-12 text-center text-xs text-neutral-400">
+            Loading series editor...
+          </div>
+        </AdminLayout>
+      }
+    >
+      <SeriesFormContent />
+    </Suspense>
   );
 }

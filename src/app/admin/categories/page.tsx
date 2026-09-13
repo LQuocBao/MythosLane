@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { DataTable, Column } from "@/components/admin/DataTable";
@@ -10,12 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { AdminCategory } from "@/types/admin";
-import { adminCategories } from "@/lib/mockData";
+import { getStoredCategories, saveCategory, deleteCategory } from "@/lib/store";
 import { Plus, Search, Trash2, Tag, ExternalLink } from "lucide-react";
 
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] =
-    useState<AdminCategory[]>(adminCategories);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminCategory | null>(null);
@@ -23,6 +22,10 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
+
+  useEffect(() => {
+    setCategories(getStoredCategories());
+  }, []);
 
   const filteredCategories = categories.filter((item) => {
     if (searchQuery) {
@@ -42,6 +45,7 @@ export default function AdminCategoriesPage() {
       description,
       count: 0,
     };
+    saveCategory(newCat);
     setCategories([...categories, newCat]);
     setName("");
     setSlug("");
@@ -51,6 +55,7 @@ export default function AdminCategoriesPage() {
 
   const handleDelete = () => {
     if (deleteTarget) {
+      deleteCategory(deleteTarget.slug);
       setCategories(categories.filter((c) => c.slug !== deleteTarget.slug));
       setDeleteTarget(null);
     }
@@ -139,7 +144,7 @@ export default function AdminCategoriesPage() {
               >
                 <ExternalLink size={15} />
               </Link>
-              {item.slug !== "all" && item.slug !== "drama" && (
+              {item.slug !== "all" && (
                 <button
                   onClick={() => setDeleteTarget(item)}
                   className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-haven-sm transition-haven cursor-pointer"
@@ -156,65 +161,65 @@ export default function AdminCategoriesPage() {
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
-          title="Add New Category"
+          title="Create New Story Category"
         >
           <form onSubmit={handleCreate} className="space-y-4">
             <Input
-              label="Category Display Name"
+              label="Category Name"
               required
-              placeholder="e.g. Wilderness & Survival"
+              placeholder="e.g. Outback & Farm"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                setSlug(
-                  e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-")
-                );
+                if (!slug)
+                  setSlug(
+                    e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+                  );
               }}
             />
             <Input
-              label="URL Route Slug"
+              label="URL Slug"
               required
-              placeholder="e.g. wilderness-survival"
+              placeholder="e.g. outback-farm"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
             />
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-haven-text-muted mb-1.5">
-                Description (SEO Meta)
+              <label className="block text-xs font-semibold text-haven-primary mb-1.5">
+                Category Description
               </label>
               <textarea
                 rows={3}
-                placeholder="Brief category summary for SEO and indexing..."
+                placeholder="Editorial description for SEO archive..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-haven-muted border border-haven-border rounded-haven-md p-3 text-xs text-haven-text focus:outline-none focus:border-haven-primary"
+                className="w-full bg-haven-muted border border-haven-border rounded-haven-md p-3 text-xs text-haven-text placeholder:text-haven-text-muted/60 focus:outline-none focus:border-haven-primary"
               />
             </div>
-
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-haven-border">
               <Button
-                type="button"
                 variant="outline"
                 size="sm"
+                type="button"
                 onClick={() => setIsModalOpen(false)}
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm">
-                Save Category
+              <Button size="sm" type="submit">
+                Create Category
               </Button>
             </div>
           </form>
         </Modal>
 
-        {/* Delete Confirmation Modal */}
+        {/* Delete Modal */}
         <ConfirmModal
           isOpen={!!deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onConfirm={handleDelete}
           title="Delete Category"
-          message={`Are you sure you want to remove the "${deleteTarget?.name}" category?`}
-          confirmLabel="Delete"
+          message={`Are you sure you want to delete "${deleteTarget?.name}"? Stories in this category will remain intact.`}
+          confirmLabel="Delete Category"
         />
       </div>
     </AdminLayout>

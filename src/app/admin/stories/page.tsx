@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -10,15 +10,22 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Story } from "@/types/story";
-import { adminStories } from "@/lib/mockData";
+import { getStoredStories, deleteStory } from "@/lib/store";
 import { CATEGORIES } from "@/data/stories";
 import { Plus, Search, Edit3, Trash2, Eye } from "lucide-react";
 
 export default function AdminStoriesPage() {
-  const [stories, setStories] = useState<Story[]>(adminStories);
+  const [stories, setStories] = useState<Story[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Story | null>(null);
+
+  // Load from store on mount
+  useEffect(() => {
+    setStories(getStoredStories());
+  }, []);
 
   const filteredStories = stories.filter((s) => {
     if (
@@ -27,6 +34,10 @@ export default function AdminStoriesPage() {
       categoryFilter !== "all"
     )
       return false;
+    if (statusFilter === "featured" && !s.featured) return false;
+    if (statusFilter === "published" && s.featured) return false;
+    if (typeFilter === "series" && !s.seriesId) return false;
+    if (typeFilter === "standalone" && s.seriesId) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
@@ -39,6 +50,8 @@ export default function AdminStoriesPage() {
 
   const handleDelete = () => {
     if (deleteTarget) {
+      deleteStory(deleteTarget.id);
+      fetch(`/api/stories/${deleteTarget.id}`, { method: "DELETE" }).catch(() => {});
       setStories(stories.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     }
@@ -82,7 +95,7 @@ export default function AdminStoriesPage() {
             {story.category}
           </span>
           <div className="flex flex-wrap gap-1">
-            {story.tags.slice(0, 2).map((tag) => (
+            {story.tags?.slice(0, 2).map((tag) => (
               <span
                 key={tag}
                 className="text-[10px] bg-haven-muted px-1.5 py-0.5 rounded-sm text-haven-text-muted font-medium"
@@ -100,7 +113,7 @@ export default function AdminStoriesPage() {
       render: (story) => (
         <div>
           <span className="font-bold text-xs text-haven-primary block">
-            {story.parts.length} parts
+            {story.parts?.length || 1} parts
           </span>
         </div>
       ),
@@ -112,10 +125,10 @@ export default function AdminStoriesPage() {
       render: (story) => (
         <div className="text-xs">
           <span className="font-semibold text-haven-primary block">
-            {story.viewsCount.toLocaleString()} reads
+            {(story.viewsCount || 0).toLocaleString()} reads
           </span>
           <span className="text-[11px] text-haven-text-muted">
-            {story.likesCount.toLocaleString()} likes
+            {(story.likesCount || 0).toLocaleString()} likes
           </span>
         </div>
       ),
@@ -149,17 +162,19 @@ export default function AdminStoriesPage() {
       <div className="space-y-6">
         {/* Actions Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
-            <Input
-              placeholder="Search by title or category..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              icon={<Search size={15} />}
-            />
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            <div className="w-full sm:max-w-xs">
+              <Input
+                placeholder="Search by title or category..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                icon={<Search size={15} />}
+              />
+            </div>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary"
+              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Categories</option>
               {CATEGORIES.map((c) => (
@@ -167,6 +182,24 @@ export default function AdminStoriesPage() {
                   {c.name}
                 </option>
               ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
+            >
+              <option value="">All Statuses</option>
+              <option value="published">Published</option>
+              <option value="featured">Featured</option>
+            </select>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
+            >
+              <option value="">All Formats</option>
+              <option value="series">In a Series</option>
+              <option value="standalone">Standalone</option>
             </select>
           </div>
 

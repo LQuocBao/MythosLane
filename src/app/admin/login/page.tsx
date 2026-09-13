@@ -2,26 +2,56 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Lock, Mail, ArrowRight } from 'lucide-react';
+import { BookOpen, Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { setAdminSession } from '@/lib/store';
+import { AdminSession } from '@/types/admin';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('eleanor.b@storynest.com.au');
-  const [password, setPassword] = useState('••••••••');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     setLoading(true);
-    setTimeout(() => {
-      router.push('/admin/dashboard');
-    }, 600);
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success && data.user) {
+        setAdminSession({
+          id: data.user.id,
+          email: data.user.email,
+          name: data.user.name,
+          role: data.user.role as AdminSession['role'],
+          loggedIn: true,
+        });
+        router.push('/admin/dashboard');
+        return;
+      } else {
+        throw new Error(data.error || 'Invalid email address or password.');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Invalid email address or password.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="h-screen w-full bg-haven-primary-dark flex items-center justify-center p-4 sm:p-6 overflow-hidden select-none">
+    <div className="min-h-screen w-full bg-haven-primary-dark flex items-center justify-center p-4 sm:p-6 select-none">
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2.5">
@@ -37,31 +67,49 @@ export default function AdminLoginPage() {
             Editorial & CMS Portal
           </h1>
           <p className="text-xs text-haven-border/70 max-w-xs mx-auto">
-            Sign in with your administrative credentials to manage content and taxonomies.
+            Sign in with your administrative credentials to manage content and team members.
           </p>
         </div>
 
         {/* Login Card */}
         <div className="bg-haven-surface text-haven-text border border-haven-border rounded-haven-xl p-6 sm:p-7 shadow-haven-lg space-y-5">
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-haven-md flex items-center gap-2 text-xs text-red-800 font-medium animate-fadeIn">
+              <AlertCircle size={16} className="text-red-600 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
-              label="Staff Email or Username"
-              type="text"
+              label="Staff Email"
+              type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@storynest.com.au"
+              placeholder="admin@novelfeed.com"
               icon={<Mail size={15} />}
             />
 
             <Input
-              label="Admin Password"
-              type="password"
+              label="Password"
+              type={showPassword ? "text" : "password"}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               icon={<Lock size={15} />}
+              rightIcon={
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="text-haven-text-muted hover:text-haven-primary p-1 focus:outline-none transition-haven cursor-pointer"
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              }
             />
 
             <div className="flex items-center justify-between text-xs">
@@ -69,12 +117,12 @@ export default function AdminLoginPage() {
                 <input
                   type="checkbox"
                   defaultChecked
-                  className="w-3.5 h-3.5 accent-haven-accent rounded"
+                  className="w-3.5 h-3.5 accent-haven-accent rounded cursor-pointer"
                 />
                 <span>Keep me signed in</span>
               </label>
               <span className="text-haven-accent hover:underline cursor-pointer">
-                Reset password
+                Forgot password?
               </span>
             </div>
 
@@ -82,7 +130,7 @@ export default function AdminLoginPage() {
               type="submit"
               size="md"
               disabled={loading}
-              className="w-full shadow-haven-sm py-2.5 text-xs font-bold"
+              className="w-full shadow-haven-sm py-2.5 text-xs font-bold cursor-pointer"
             >
               <span>{loading ? 'Authenticating...' : 'Enter Admin Console'}</span>
               <ArrowRight size={15} />

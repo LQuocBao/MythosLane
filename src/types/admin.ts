@@ -42,10 +42,19 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: "Admin" | "Editor" | "Moderator";
+  password?: string;
+  role: "Admin" | "Editor";
   status: "Active" | "Suspended";
   joinedAt: string;
   lastActive: string;
+}
+
+export interface AdminSession {
+  id?: string;
+  email: string;
+  name: string;
+  role: "Admin" | "Editor";
+  loggedIn: boolean;
 }
 
 export interface SiteSettings {
@@ -58,4 +67,26 @@ export interface SiteSettings {
   defaultFontSize: string;
   enableComments: boolean;
   enableReports: boolean;
+}
+
+export interface AdSlotConfig {
+  id: string;
+  name: string;
+  placement: "header_leaderboard" | "in_article" | "floating_sticky" | "between_chapters" | "sidebar_skyscraper";
+  enabled: boolean;
+  type: "custom_html" | "adsense" | "shopping_feed" | "native_sponsor";
+  customHtml?: string;
+  format?: string;
+  frequencyParagraphs?: number;
+  impressions?: number;
+  clicks?: number;
+  revenue?: number;
+}
+
+export interface AdSettings {
+  adsenseClientId: string;
+  enableAutoAds: boolean;
+  adsTxtContent: string;
+  globalHeaderScript: string;
+  slots: AdSlotConfig[];
 }

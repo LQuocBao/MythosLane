@@ -1,12 +1,12 @@
 import {
-  adminStories,
-  adminSeries,
-  adminCategories,
-  adminComments,
-  adminReports,
-  adminUsers,
-  adminSiteSettings,
-} from "./mockData";
+  getStoredStories,
+  getStoredSeries,
+  getStoredCategories,
+  getStoredComments,
+  getStoredReports,
+  getStoredUsers,
+  getStoredSettings,
+} from "./store";
 import {
   AdminStats,
   AdminComment,
@@ -19,45 +19,51 @@ import { Story, Series } from "@/types/story";
 
 export const api = {
   async getAdminStats(): Promise<AdminStats> {
-    const totalViews = adminStories.reduce((sum, s) => sum + s.viewsCount, 0);
-    const totalLikes = adminStories.reduce((sum, s) => sum + s.likesCount, 0);
+    const stories = getStoredStories();
+    const series = getStoredSeries();
+    const categories = getStoredCategories();
+    const comments = getStoredComments();
+    const reports = getStoredReports();
+
+    const totalViews = stories.reduce((sum, s) => sum + (s.viewsCount || 0), 0);
+    const totalLikes = stories.reduce((sum, s) => sum + (s.likesCount || 0), 0);
 
     return {
-      totalStories: adminStories.length,
-      totalSeries: adminSeries.length,
-      totalCategories: adminCategories.length,
+      totalStories: stories.length,
+      totalSeries: series.length,
+      totalCategories: categories.length,
       totalViews,
       totalLikes,
-      pendingComments: adminComments.filter((c) => c.status === "Pending").length,
-      openReports: adminReports.filter((r) => r.status === "Open").length,
+      pendingComments: comments.filter((c) => c.status === "Pending").length,
+      openReports: reports.filter((r) => r.status === "Open").length,
     };
   },
 
   async getStories(): Promise<Story[]> {
-    return adminStories;
+    return getStoredStories();
   },
 
   async getSeries(): Promise<Series[]> {
-    return adminSeries;
+    return getStoredSeries();
   },
 
   async getCategories(): Promise<AdminCategory[]> {
-    return adminCategories;
+    return getStoredCategories();
   },
 
   async getComments(): Promise<AdminComment[]> {
-    return adminComments;
+    return getStoredComments();
   },
 
   async getReports(): Promise<AdminReport[]> {
-    return adminReports;
+    return getStoredReports();
   },
 
   async getUsers(): Promise<AdminUser[]> {
-    return adminUsers;
+    return getStoredUsers();
   },
 
   async getSiteSettings(): Promise<SiteSettings> {
-    return adminSiteSettings;
+    return getStoredSettings();
   },
 };

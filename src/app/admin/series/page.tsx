@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -10,15 +10,20 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Series } from "@/types/story";
-import { adminSeries } from "@/lib/mockData";
+import { getStoredSeries, deleteSeries } from "@/lib/store";
 import { CATEGORIES } from "@/data/stories";
 import { Plus, Search, Edit3, Trash2, Eye, Layers } from "lucide-react";
 
 export default function AdminSeriesPage() {
-  const [seriesList, setSeriesList] = useState<Series[]>(adminSeries);
+  const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Series | null>(null);
+
+  useEffect(() => {
+    setSeriesList(getStoredSeries());
+  }, []);
 
   const filteredSeries = seriesList.filter((s) => {
     if (
@@ -27,6 +32,7 @@ export default function AdminSeriesPage() {
       categoryFilter !== "all"
     )
       return false;
+    if (statusFilter && s.status !== statusFilter) return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       return (
@@ -40,6 +46,7 @@ export default function AdminSeriesPage() {
 
   const handleDelete = () => {
     if (deleteTarget) {
+      deleteSeries(deleteTarget.id);
       setSeriesList(seriesList.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     }
@@ -127,17 +134,19 @@ export default function AdminSeriesPage() {
       <div className="space-y-6">
         {/* Actions Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
-            <Input
-              placeholder="Search by series title or category..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              icon={<Search size={15} />}
-            />
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            <div className="w-full sm:max-w-xs">
+              <Input
+                placeholder="Search by series title or category..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                icon={<Search size={15} />}
+              />
+            </div>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary"
+              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Categories</option>
               {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
@@ -145,6 +154,15 @@ export default function AdminSeriesPage() {
                   {c.name}
                 </option>
               ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
+            >
+              <option value="">All Statuses</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Completed">Completed</option>
             </select>
           </div>
 
@@ -163,6 +181,14 @@ export default function AdminSeriesPage() {
           keyExtractor={(item) => item.id}
           actions={(item) => (
             <div className="flex items-center justify-end gap-1.5">
+              <Link
+                href={`/series/${item.slug}`}
+                target="_blank"
+                className="p-1.5 text-haven-text-muted hover:text-haven-primary hover:bg-haven-muted rounded-haven-sm transition-haven"
+                title="View live series page"
+              >
+                <Eye size={15} />
+              </Link>
               <Link
                 href={`/admin/series/create?id=${item.id}`}
                 className="p-1.5 text-haven-text-muted hover:text-haven-primary hover:bg-haven-muted rounded-haven-sm transition-haven"
