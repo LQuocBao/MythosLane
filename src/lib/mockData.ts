@@ -140,7 +140,7 @@ export const adminAdSettings: AdSettings = {
       impressions: 384200,
       clicks: 4210,
       revenue: 842.50,
-      customHtml: "<div class=\"p-3 text-center bg-haven-muted/50 border border-haven-border rounded text-xs text-haven-text-muted\">[Advertisement Demo: Top Header Leaderboard 728x90]</div>",
+      customHtml: "",
     },
     {
       id: "slot-in-article",
