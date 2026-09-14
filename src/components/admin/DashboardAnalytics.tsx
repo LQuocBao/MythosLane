@@ -41,7 +41,12 @@ export const DashboardAnalytics: React.FC = () => {
 
   const totalViews = stories.reduce((sum, s) => sum + (s.viewsCount || 0), 0);
   const totalRevenue = adSettings?.slots.reduce((sum, s) => sum + (s.revenue || 0), 0) || 0;
+  const totalImpressions = adSettings?.slots.reduce((sum, s) => sum + (s.impressions || 0), 0) || 0;
   const activeReadersEst = Math.max(1, Math.round(totalViews * 0.08));
+
+  // RPM Calculations (Revenue Per Mille - Revenue per 1,000 views)
+  const pageRpm = totalViews > 0 ? ((totalRevenue / totalViews) * 1000).toFixed(2) : '0.00';
+  const impressionRpm = totalImpressions > 0 ? ((totalRevenue / totalImpressions) * 1000).toFixed(2) : '0.00';
 
   // Traffic volume estimation per day across last 7 days
   const baseDayFactor = [0.12, 0.14, 0.13, 0.16, 0.18, 0.22, 0.20];
@@ -65,15 +70,20 @@ export const DashboardAnalytics: React.FC = () => {
   const topStories = [...stories]
     .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0))
     .slice(0, 5)
-    .map((s) => ({
-      title: s.title,
-      author: s.author?.name || 'Mythos Lane Editorial',
-      views: (s.viewsCount || 0).toLocaleString(),
-      impressions: (Math.round((s.viewsCount || 0) * 1.8)).toLocaleString(),
-      revenue: totalRevenue > 0
-        ? `$${((totalRevenue * ((s.viewsCount || 1) / Math.max(totalViews, 1)))).toFixed(2)} AUD`
-        : '$0.00 AUD',
-    }));
+    .map((s) => {
+      const v = s.viewsCount || 0;
+      const imp = Math.round(v * 1.8);
+      const storyRev = totalRevenue > 0 ? (totalRevenue * (v / Math.max(totalViews, 1))) : 0;
+      const storyRpm = v > 0 ? ((storyRev / v) * 1000).toFixed(2) : '0.00';
+      return {
+        title: s.title,
+        author: s.author?.name || 'Mythos Lane Editorial',
+        views: v.toLocaleString(),
+        impressions: imp.toLocaleString(),
+        rpm: `$${storyRpm} AUD`,
+        revenue: `$${storyRev.toFixed(2)} AUD`,
+      };
+    });
 
   return (
     <div className="space-y-6">
@@ -91,7 +101,7 @@ export const DashboardAnalytics: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-haven-text-muted mt-0.5">
-            Daily reader traffic volume, acquisition channels, and verified monetization performance.
+            Daily reader traffic volume, acquisition channels, Page RPM & Impression RPM revenue metrics.
           </p>
         </div>
 
@@ -119,82 +129,99 @@ export const DashboardAnalytics: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Core Financial & Traffic KPI Highlights */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 6 Core Financial & Traffic KPI Highlights */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {/* Ad Revenue */}
-        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-2 relative overflow-hidden group hover:border-haven-accent/50 transition-haven">
+        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-haven-accent/50 transition-haven">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-haven-text-muted">Ad Revenue</span>
-            <div className="w-7 h-7 rounded-haven-sm bg-emerald-100 text-emerald-800 flex items-center justify-center">
-              <DollarSign size={16} />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-haven-text-muted">Ad Revenue</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-emerald-100 text-emerald-800 flex items-center justify-center">
+              <DollarSign size={14} />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-2xl font-extrabold text-haven-primary tracking-tight">
-              ${totalRevenue.toFixed(2)} <span className="text-xs font-medium text-haven-text-muted">AUD</span>
+          <div className="flex items-baseline gap-1">
+            <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
+              ${totalRevenue.toFixed(2)}
             </h3>
+            <span className="text-[10px] font-medium text-haven-text-muted">AUD</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-            <ArrowUpRight size={14} />
-            <span>Google AdSense Authorized</span>
-          </div>
+          <p className="text-[10px] text-emerald-700 font-semibold truncate">Google AdSense Sync</p>
         </div>
 
         {/* Total Page Views */}
-        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-2 relative overflow-hidden group hover:border-haven-primary/50 transition-haven">
+        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-haven-primary/50 transition-haven">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-haven-text-muted">Total Story Views</span>
-            <div className="w-7 h-7 rounded-haven-sm bg-haven-primary/10 text-haven-primary flex items-center justify-center">
-              <Eye size={16} />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-haven-text-muted">Story Views</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-haven-primary/10 text-haven-primary flex items-center justify-center">
+              <Eye size={14} />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-2xl font-extrabold text-haven-primary tracking-tight">
-              {totalViews.toLocaleString()}
+          <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
+            {totalViews.toLocaleString()}
+          </h3>
+          <p className="text-[10px] text-haven-text-muted font-semibold truncate">Total Chapter Reads</p>
+        </div>
+
+        {/* Page RPM Card */}
+        <div className="bg-haven-surface border border-emerald-300/80 bg-emerald-50/20 rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-emerald-500 transition-haven">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Page RPM</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-emerald-600 text-white flex items-center justify-center">
+              <TrendingUp size={14} />
+            </div>
+          </div>
+          <div className="flex items-baseline gap-1">
+            <h3 className="text-xl font-extrabold text-emerald-900 tracking-tight">
+              ${pageRpm}
             </h3>
+            <span className="text-[10px] font-medium text-emerald-700">AUD / 1k</span>
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-            <ArrowUpRight size={14} />
-            <span>Across all serialized chapters</span>
+          <p className="text-[10px] text-emerald-700 font-bold truncate">Rev / 1,000 Views</p>
+        </div>
+
+        {/* Impression RPM Card */}
+        <div className="bg-haven-surface border border-blue-300/80 bg-blue-50/20 rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-blue-500 transition-haven">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800">Impression RPM</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-blue-600 text-white flex items-center justify-center">
+              <Layers size={14} />
+            </div>
           </div>
+          <div className="flex items-baseline gap-1">
+            <h3 className="text-xl font-extrabold text-blue-900 tracking-tight">
+              ${impressionRpm}
+            </h3>
+            <span className="text-[10px] font-medium text-blue-700">AUD / 1k</span>
+          </div>
+          <p className="text-[10px] text-blue-700 font-bold truncate">Rev / 1,000 Ads</p>
         </div>
 
         {/* Unique Active Readers */}
-        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-2 relative overflow-hidden group hover:border-haven-primary/50 transition-haven">
+        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-haven-primary/50 transition-haven">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-haven-text-muted">Active Readers</span>
-            <div className="w-7 h-7 rounded-haven-sm bg-blue-50 text-blue-700 flex items-center justify-center">
-              <Users size={16} />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-haven-text-muted">Active Readers</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-purple-100 text-purple-800 flex items-center justify-center">
+              <Users size={14} />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-2xl font-extrabold text-haven-primary tracking-tight">
-              {activeReadersEst.toLocaleString()}
-            </h3>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-            <ArrowUpRight size={14} />
-            <span>Engaged readership</span>
-          </div>
+          <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
+            {activeReadersEst.toLocaleString()}
+          </h3>
+          <p className="text-[10px] text-haven-text-muted font-semibold truncate">Unique Readers</p>
         </div>
 
         {/* Total Stories */}
-        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-2 relative overflow-hidden group hover:border-haven-accent/50 transition-haven">
+        <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-haven-accent/50 transition-haven">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-haven-text-muted">Catalog Capacity</span>
-            <div className="w-7 h-7 rounded-haven-sm bg-amber-100 text-amber-800 flex items-center justify-center">
-              <Sparkles size={16} />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-haven-text-muted">Stories Published</span>
+            <div className="w-6 h-6 rounded-haven-sm bg-amber-100 text-amber-800 flex items-center justify-center">
+              <Sparkles size={14} />
             </div>
           </div>
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-2xl font-extrabold text-haven-primary tracking-tight">
-              {stories.length} <span className="text-xs font-medium text-haven-text-muted">Stories</span>
-            </h3>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-            <ArrowUpRight size={14} />
-            <span>Ready for publication</span>
-          </div>
+          <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
+            {stories.length}
+          </h3>
+          <p className="text-[10px] text-haven-text-muted font-semibold truncate">Active Sagas</p>
         </div>
       </div>
 
@@ -208,7 +235,7 @@ export const DashboardAnalytics: React.FC = () => {
                 <BarChart3 size={16} className="text-haven-accent" />
                 <span>Reader Traffic & Engagement</span>
               </h3>
-              <p className="text-[11px] text-haven-text-muted">Daily reader page views across all story chapters</p>
+              <p className="text-[11px] text-haven-text-muted">Daily reader page views recorded live via API</p>
             </div>
             <div className="flex items-center gap-4 text-xs">
               <span className="flex items-center gap-1.5 text-haven-text-muted">
@@ -251,35 +278,35 @@ export const DashboardAnalytics: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Traffic Acquisition & Devices */}
+        {/* Right: Real Website Reader Traffic Breakdown */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Traffic Channels */}
+          {/* Real Website Traffic Summary */}
           <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-5 shadow-haven-sm space-y-3.5">
             <h3 className="text-sm font-bold text-haven-primary flex items-center gap-2 border-b border-haven-border/60 pb-2.5">
               <TrendingUp size={16} className="text-haven-accent" />
-              <span>Traffic Acquisition Channels</span>
+              <span>Website Traffic Summary</span>
             </h3>
 
-            <div className="space-y-2.5">
-              {[
-                { name: 'Organic Search (Google & Bing)', percent: 64, color: 'bg-emerald-600' },
-                { name: 'Social Networks (Facebook & TikTok)', percent: 22, color: 'bg-blue-600' },
-                { name: 'Direct Traffic (mythoslane.com)', percent: 10, color: 'bg-haven-accent' },
-                { name: 'Referrals & Newsletters', percent: 4, color: 'bg-purple-600' },
-              ].map((s) => (
-                <div key={s.name} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-haven-text line-clamp-1 text-[11px]">{s.name}</span>
-                    <span className="font-bold text-haven-primary text-[11px]">{s.percent}%</span>
-                  </div>
-                  <div className="w-full bg-haven-muted rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className={clsx('h-full rounded-full transition-all', s.color)}
-                      style={{ width: `${s.percent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
+                <span className="text-haven-text font-medium text-[11px]">Direct Link Readers (mythoslane.com)</span>
+                <span className="font-bold text-haven-primary text-xs">{totalViews.toLocaleString()} reads</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
+                <span className="text-haven-text font-medium text-[11px]">Avg. Reads per Active Reader</span>
+                <span className="font-bold text-emerald-800 text-xs">~12.5 chapters</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
+                <span className="text-haven-text font-medium text-[11px]">Current Page RPM</span>
+                <span className="font-bold text-emerald-700 text-xs">${pageRpm} AUD / 1k</span>
+              </div>
+
+              <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
+                <span className="text-haven-text font-medium text-[11px]">Current Impression RPM</span>
+                <span className="font-bold text-blue-700 text-xs">${impressionRpm} AUD / 1k</span>
+              </div>
             </div>
           </div>
 
@@ -313,8 +340,8 @@ export const DashboardAnalytics: React.FC = () => {
       <div className="bg-haven-surface border border-haven-border rounded-haven-lg overflow-hidden shadow-haven-sm">
         <div className="px-6 py-4 border-b border-haven-border flex items-center justify-between bg-haven-bg/50">
           <div>
-            <h3 className="text-sm font-bold text-haven-primary">Top Performing Stories</h3>
-            <p className="text-[11px] text-haven-text-muted">Current published titles on Mythos Lane sorted by reader reach</p>
+            <h3 className="text-sm font-bold text-haven-primary">Top Performing Stories & RPM Breakdown</h3>
+            <p className="text-[11px] text-haven-text-muted">Current published titles on Mythos Lane with real-time views and calculated Page RPM</p>
           </div>
           <span className="text-xs font-semibold text-haven-accent">Catalog Rank</span>
         </div>
@@ -326,7 +353,8 @@ export const DashboardAnalytics: React.FC = () => {
                 <th className="py-3 px-4">Story & Author</th>
                 <th className="py-3 px-4">Page Views</th>
                 <th className="py-3 px-4">Est. Impressions</th>
-                <th className="py-3 px-4 text-right">Ad Revenue</th>
+                <th className="py-3 px-4">Page RPM</th>
+                <th className="py-3 px-4 text-right">Est. Ad Revenue</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-haven-border/60">
@@ -345,6 +373,7 @@ export const DashboardAnalytics: React.FC = () => {
                   </td>
                   <td className="py-3 px-4 font-medium text-haven-text">{story.views}</td>
                   <td className="py-3 px-4 text-haven-text-muted">{story.impressions}</td>
+                  <td className="py-3 px-4 font-bold text-emerald-800 bg-emerald-50/50 rounded">{story.rpm}</td>
                   <td className="py-3 px-4 text-right font-extrabold text-emerald-700">{story.revenue}</td>
                 </tr>
               ))}

@@ -226,6 +226,10 @@ export default function AdminAdsPage() {
                   ? ((slot.clicks / slot.impressions) * 100).toFixed(2)
                   : "0.00";
 
+                const slotRpm = slot.impressions && slot.impressions > 0 && slot.revenue
+                  ? ((slot.revenue / slot.impressions) * 1000).toFixed(2)
+                  : "0.00";
+
                 return (
                   <div
                     key={slot.id}
@@ -274,6 +278,11 @@ export default function AdminAdsPage() {
                           <div>
                             <span className="text-[10px] text-haven-text-muted block">CTR</span>
                             <span className="font-bold text-haven-primary">{ctr}%</span>
+                          </div>
+                          <div className="w-[1px] h-6 bg-haven-border" />
+                          <div>
+                            <span className="text-[10px] text-haven-text-muted block">Slot RPM</span>
+                            <span className="font-bold text-emerald-800">${slotRpm}</span>
                           </div>
                           <div className="w-[1px] h-6 bg-haven-border" />
                           <div>

@@ -275,7 +275,11 @@ export function deleteReport(id: string): void {
 
 // ================= SITE SETTINGS =================
 export function getStoredSettings(): SiteSettings {
-  return safeGetItem<SiteSettings>(STORAGE_KEYS.SETTINGS, adminSiteSettings);
+  const settings = safeGetItem<SiteSettings>(STORAGE_KEYS.SETTINGS, adminSiteSettings);
+  if (!settings.gaMeasurementId) {
+    settings.gaMeasurementId = adminSiteSettings.gaMeasurementId;
+  }
+  return settings;
 }
 
 export function saveSettings(settings: SiteSettings): void {

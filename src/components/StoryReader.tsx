@@ -108,6 +108,13 @@ export default function StoryReader({ story }: StoryReaderProps) {
 
       // Load bookmark status
       setIsBookmarked(isStoryBookmarked(story.slug));
+
+      // Record live page view in database
+      fetch("/api/analytics/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storyId: story.id, slug: story.slug }),
+      }).catch(() => {});
     } catch {
       // ignore
     }

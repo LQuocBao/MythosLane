@@ -67,6 +67,7 @@ export interface SiteSettings {
   defaultFontSize: string;
   enableComments: boolean;
   enableReports: boolean;
+  gaMeasurementId?: string;
 }
 
 export interface AdSlotConfig {

@@ -450,8 +450,25 @@ export default function AdminSettingsPage() {
         {activeTab === "seo" && (
           <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-6 space-y-4 shadow-haven-sm animate-fadeIn">
             <h3 className="text-sm font-bold uppercase tracking-wider text-haven-primary border-b border-haven-border/60 pb-3">
-              Search Engine Optimization & Indexing
+              Search Engine Optimization & Google Analytics (GA4)
             </h3>
+
+            <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-haven-md space-y-2">
+              <label className="block text-xs font-bold text-haven-primary">
+                Google Analytics 4 (GA4) Measurement ID (Optional 3rd-Party Tool)
+              </label>
+              <Input
+                placeholder="e.g. G-X1Y2Z3A4B5"
+                value={settings.gaMeasurementId || ""}
+                onChange={(e) =>
+                  setSettings({ ...settings, gaMeasurementId: e.target.value })
+                }
+              />
+              <p className="text-[11px] text-haven-text-muted">
+                Enter your official Google Analytics 4 ID to automatically track website traffic, real-time visitors, and user demographics directly in Google Analytics.
+              </p>
+            </div>
+
             <div className="space-y-3 text-xs">
               <div className="p-3 bg-haven-muted rounded-haven-md border border-haven-border">
                 <span className="font-bold text-haven-primary block mb-1">

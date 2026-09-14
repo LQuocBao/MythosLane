@@ -58,6 +58,7 @@ export const adminSiteSettings: SiteSettings = {
   defaultFontSize: "SM",
   enableComments: true,
   enableReports: true,
+  gaMeasurementId: "G-B63HBLKHER",
 };
 
 export const adminAdSettings: AdSettings = {
