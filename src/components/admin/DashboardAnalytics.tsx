@@ -333,13 +333,13 @@ export const DashboardAnalytics: React.FC = () => {
 
           {/* Visual Bar Graphic */}
           <div className="pt-2">
-            <div className="h-48 flex items-end justify-between gap-1.5 sm:gap-3 px-1 sm:px-2 overflow-x-auto">
+            <div className="h-48 flex items-end justify-between gap-1 sm:gap-2 px-1 w-full">
               {trafficData.map((d) => {
                 const heightPercent = totalViews > 0 && d.views > 0
                   ? Math.max(12, Math.round((d.views / maxViews) * 100))
                   : 0;
                 return (
-                  <div key={d.label} className="flex-1 min-w-[28px] flex flex-col items-center gap-2 group relative">
+                  <div key={d.label} className="flex-1 min-w-0 flex flex-col items-center gap-2 group relative">
                     {/* Hover Tooltip */}
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-14 bg-haven-primary-dark text-white text-[10px] rounded-haven-sm py-1.5 px-2.5 pointer-events-none shadow-haven-md whitespace-nowrap z-20">
                       <p className="font-bold">{d.views.toLocaleString()} views</p>
@@ -347,7 +347,7 @@ export const DashboardAnalytics: React.FC = () => {
                     </div>
 
                     {/* Bar */}
-                    <div className="w-full max-w-[36px] bg-haven-muted/60 rounded-t-haven-sm overflow-hidden h-40 flex items-end">
+                    <div className="w-full max-w-[28px] sm:max-w-[36px] bg-haven-muted/60 rounded-t-haven-sm overflow-hidden h-40 flex items-end mx-auto">
                       <div
                         className={clsx(
                           "w-full rounded-t-haven-sm transition-all duration-300 relative",
@@ -362,7 +362,7 @@ export const DashboardAnalytics: React.FC = () => {
                     </div>
 
                     {/* Interval label */}
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-haven-text-muted group-hover:text-haven-primary text-center truncate w-full">
+                    <span className="text-[9px] sm:text-[10px] md:text-[11px] font-semibold text-haven-text-muted group-hover:text-haven-primary text-center truncate w-full block">
                       {d.label}
                     </span>
                   </div>
