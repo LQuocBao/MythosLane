@@ -285,9 +285,9 @@ function StoryFormContent() {
         },
       ],
       tags: finalTags,
-      viewsCount: existingStory?.viewsCount || 120,
-      likesCount: existingStory?.likesCount || 15,
-      sharesCount: existingStory?.sharesCount || 3,
+      viewsCount: existingStory?.viewsCount || 0,
+      likesCount: existingStory?.likesCount || 0,
+      sharesCount: existingStory?.sharesCount || 0,
       author: existingStory?.author || {
         name: "Editorial Staff",
         avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120",

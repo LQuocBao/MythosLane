@@ -186,7 +186,7 @@ function SeriesFormContent() {
       category: catObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama"),
       categorySlug,
       totalChapters: chapters?.length || 1,
-      viewsCount: existingSeries?.viewsCount || 2500,
+      viewsCount: existingSeries?.viewsCount || 0,
       status,
       chapters,
     };

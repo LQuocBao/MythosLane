@@ -12,7 +12,7 @@ export const SERIES: Series[] = [
     category: "Outback & Farm",
     categorySlug: "outback-farm",
     totalChapters: 2,
-    viewsCount: 98400,
+    viewsCount: 0,
     status: "Ongoing",
     chapters: [
       {
@@ -42,7 +42,7 @@ export const SERIES: Series[] = [
     category: "Drama",
     categorySlug: "drama",
     totalChapters: 1,
-    viewsCount: 38420,
+    viewsCount: 0,
     status: "Ongoing",
     chapters: [
       {
@@ -65,7 +65,7 @@ export const SERIES: Series[] = [
     category: "Family Secrets",
     categorySlug: "family-secrets",
     totalChapters: 1,
-    viewsCount: 24100,
+    viewsCount: 0,
     status: "Completed",
     chapters: [],
   },

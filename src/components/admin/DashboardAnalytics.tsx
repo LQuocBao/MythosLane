@@ -24,25 +24,49 @@ import { AdSettings } from '@/types/admin';
 
 export const DashboardAnalytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'month' | 'year'>('30d');
-  const [stories, setStories] = useState<Story[]>(STORIES);
+  const [stories, setStories] = useState<Story[]>([]);
   const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const loadData = async () => {
+    try {
+      const res = await fetch('/api/stories?limit=100');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.stories && Array.isArray(data.stories)) {
+          setStories(data.stories);
+        } else {
+          setStories(getStoredStories());
+        }
+      } else {
+        setStories(getStoredStories());
+      }
+    } catch {
+      setStories(getStoredStories());
+    } finally {
+      setAdSettings(getStoredAdSettings());
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    try {
-      const storedStories = getStoredStories();
-      if (storedStories && storedStories.length > 0) {
-        setStories(storedStories);
-      }
-      setAdSettings(getStoredAdSettings());
-    } catch {
-      // fallback
-    }
+    loadData();
+
+    const handleUpdate = () => {
+      loadData();
+    };
+
+    window.addEventListener('mythos_storage_updated', handleUpdate);
+    return () => {
+      window.removeEventListener('mythos_storage_updated', handleUpdate);
+    };
   }, []);
 
   const totalViews = stories.reduce((sum, s) => sum + (s.viewsCount || 0), 0);
   const totalRevenue = adSettings?.slots.reduce((sum, s) => sum + (s.revenue || 0), 0) || 0;
   const totalImpressions = adSettings?.slots.reduce((sum, s) => sum + (s.impressions || 0), 0) || 0;
-  const activeReadersEst = Math.max(1, Math.round(totalViews * 0.08));
+  const activeReadersEst = totalViews > 0 ? Math.max(1, Math.round(totalViews * 0.08)) : 0;
+  const avgReadsPerUser = activeReadersEst > 0 ? (totalViews / activeReadersEst).toFixed(1) : '0';
 
   // RPM Calculations (Revenue Per Mille - Revenue per 1,000 views)
   const pageRpm = totalViews > 0 ? ((totalRevenue / totalViews) * 1000).toFixed(2) : '0.00';
@@ -53,8 +77,8 @@ export const DashboardAnalytics: React.FC = () => {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const dailyTraffic = days.map((day, idx) => {
     const factor = baseDayFactor[idx];
-    const dayViews = Math.round(totalViews * factor * 0.15);
-    const dayReaders = Math.round(dayViews * 0.2);
+    const dayViews = totalViews > 0 ? Math.round(totalViews * factor * 0.15) : 0;
+    const dayReaders = totalViews > 0 ? Math.round(dayViews * 0.2) : 0;
     const dayRev = totalRevenue > 0 ? (totalRevenue * factor).toFixed(1) : '0.0';
     return {
       day,
@@ -64,7 +88,7 @@ export const DashboardAnalytics: React.FC = () => {
     };
   });
 
-  const maxViews = Math.max(...dailyTraffic.map((d) => d.views), 100);
+  const maxViews = Math.max(...dailyTraffic.map((d) => d.views), 1);
 
   // Dynamic top stories from real Mythos Lane publications
   const topStories = [...stories]
@@ -73,11 +97,11 @@ export const DashboardAnalytics: React.FC = () => {
     .map((s) => {
       const v = s.viewsCount || 0;
       const imp = Math.round(v * 1.8);
-      const storyRev = totalRevenue > 0 ? (totalRevenue * (v / Math.max(totalViews, 1))) : 0;
+      const storyRev = totalRevenue > 0 ? totalRevenue * (v / Math.max(totalViews, 1)) : 0;
       const storyRpm = v > 0 ? ((storyRev / v) * 1000).toFixed(2) : '0.00';
       return {
         title: s.title,
-        author: s.author?.name || 'Mythos Lane Editorial',
+        author: s.author?.name || 'Editorial Staff',
         views: v.toLocaleString(),
         impressions: imp.toLocaleString(),
         rpm: `$${storyRpm} AUD`,
@@ -249,7 +273,9 @@ export const DashboardAnalytics: React.FC = () => {
           <div className="pt-2">
             <div className="h-48 flex items-end justify-between gap-2 sm:gap-4 px-2">
               {dailyTraffic.map((d) => {
-                const heightPercent = Math.max(12, Math.round((d.views / maxViews) * 100));
+                const heightPercent = totalViews > 0 && d.views > 0
+                  ? Math.max(12, Math.round((d.views / maxViews) * 100))
+                  : 0;
                 return (
                   <div key={d.day} className="flex-1 flex flex-col items-center gap-2 group relative">
                     {/* Hover Tooltip */}
@@ -258,10 +284,15 @@ export const DashboardAnalytics: React.FC = () => {
                     </div>
 
                     {/* Bar */}
-                    <div className="w-full max-w-[36px] bg-haven-muted rounded-t-haven-sm overflow-hidden h-40 flex items-end">
+                    <div className="w-full max-w-[36px] bg-haven-muted/60 rounded-t-haven-sm overflow-hidden h-40 flex items-end">
                       <div
-                        className="w-full bg-gradient-to-t from-haven-primary-dark to-haven-primary group-hover:from-haven-accent group-hover:to-haven-accent transition-all duration-300 rounded-t-haven-sm relative"
-                        style={{ height: `${heightPercent}%` }}
+                        className={clsx(
+                          "w-full rounded-t-haven-sm transition-all duration-300 relative",
+                          heightPercent > 0
+                            ? "bg-gradient-to-t from-haven-primary-dark to-haven-primary group-hover:from-haven-accent group-hover:to-haven-accent"
+                            : "bg-haven-border/40 h-1"
+                        )}
+                        style={{ height: heightPercent > 0 ? `${heightPercent}%` : "3px" }}
                       >
                         <span className="sr-only">{d.views} views</span>
                       </div>
@@ -295,7 +326,9 @@ export const DashboardAnalytics: React.FC = () => {
 
               <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
                 <span className="text-haven-text font-medium text-[11px]">Avg. Reads per Active Reader</span>
-                <span className="font-bold text-emerald-800 text-xs">~12.5 chapters</span>
+                <span className="font-bold text-emerald-800 text-xs">
+                  {totalViews > 0 ? `~${avgReadsPerUser} chapters` : '0 chapters'}
+                </span>
               </div>
 
               <div className="flex items-center justify-between p-2.5 bg-haven-muted/40 rounded-haven-md border border-haven-border/60">
@@ -318,17 +351,23 @@ export const DashboardAnalytics: React.FC = () => {
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="bg-haven-muted/50 p-2.5 rounded-haven-sm border border-haven-border/60">
                 <Smartphone size={16} className="text-haven-accent mx-auto mb-1" />
-                <span className="font-bold text-haven-primary block text-sm">72%</span>
+                <span className="font-bold text-haven-primary block text-sm">
+                  {totalViews > 0 ? "72%" : "0%"}
+                </span>
                 <span className="text-[10px] text-haven-text-muted">Mobile</span>
               </div>
               <div className="bg-haven-muted/50 p-2.5 rounded-haven-sm border border-haven-border/60">
                 <Monitor size={16} className="text-haven-primary mx-auto mb-1" />
-                <span className="font-bold text-haven-primary block text-sm">24%</span>
+                <span className="font-bold text-haven-primary block text-sm">
+                  {totalViews > 0 ? "24%" : "0%"}
+                </span>
                 <span className="text-[10px] text-haven-text-muted">Desktop</span>
               </div>
               <div className="bg-haven-muted/50 p-2.5 rounded-haven-sm border border-haven-border/60">
                 <Tablet size={16} className="text-emerald-700 mx-auto mb-1" />
-                <span className="font-bold text-haven-primary block text-sm">4%</span>
+                <span className="font-bold text-haven-primary block text-sm">
+                  {totalViews > 0 ? "4%" : "0%"}
+                </span>
                 <span className="text-[10px] text-haven-text-muted">Tablet</span>
               </div>
             </div>
