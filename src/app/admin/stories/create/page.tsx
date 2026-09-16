@@ -74,6 +74,8 @@ function StoryFormContent() {
 
   const [saved, setSaved] = useState(false);
   const [wordCount, setWordCount] = useState(0);
+  const [imageOrientation, setImageOrientation] = useState<"landscape" | "portrait">("landscape");
+  const [compressedSizeKB, setCompressedSizeKB] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const POPULAR_TAGS = [
@@ -171,6 +173,15 @@ function StoryFormContent() {
         if (found.prevChapter?.slug) setPrevChapter(found.prevChapter.slug);
         if (found.nextChapter?.slug) setNextChapter(found.nextChapter.slug);
 
+        // Auto-detect orientation of existing cover image
+        if (found.coverImage && typeof window !== "undefined") {
+          const imgEl = new window.Image();
+          imgEl.onload = () => {
+            setImageOrientation(imgEl.naturalHeight > imgEl.naturalWidth ? "portrait" : "landscape");
+          };
+          imgEl.src = found.coverImage;
+        }
+
         // Convert parts to HTML
         const html = found.parts
           ? found.parts
@@ -215,8 +226,28 @@ function StoryFormContent() {
     const file = e.target.files?.[0];
     if (file) {
       try {
+        // Auto-detect orientation from image dimensions
+        const detectOrientation = (): Promise<"landscape" | "portrait"> =>
+          new Promise((res) => {
+            const url = URL.createObjectURL(file);
+            const img = new window.Image();
+            img.onload = () => {
+              res(img.naturalHeight > img.naturalWidth ? "portrait" : "landscape");
+              URL.revokeObjectURL(url);
+            };
+            img.onerror = () => res("landscape");
+            img.src = url;
+          });
+        const detectedOrientation = await detectOrientation();
+        setImageOrientation(detectedOrientation);
+
         const compressed = await compressImage(file);
         setFeaturedImageUrl(compressed);
+
+        // Calculate compressed size
+        const base64 = compressed.substring(compressed.indexOf(",") + 1);
+        const bytes = Math.round((base64.length * 3) / 4);
+        setCompressedSizeKB(Math.round(bytes / 1024));
       } catch (err) {
         console.error("Image compression error:", err);
       }
@@ -416,17 +447,53 @@ function StoryFormContent() {
                   onChange={handleFileUpload}
                   className="hidden"
                 />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Upload size={14} className="text-[#64748b]" />
-                  <span>Upload local file</span>
-                </button>
 
-                {/* Image Preview */}
-                <div className="relative w-full aspect-video rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0]">
+                {/* Upload button + orientation toggle */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex-1 py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Upload size={14} className="text-[#64748b]" />
+                    <span>Upload local file</span>
+                  </button>
+
+                  {/* Orientation toggle */}
+                  <div className="flex rounded-md overflow-hidden border border-[#cbd5e1] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setImageOrientation("landscape")}
+                      title="Landscape (16:9)"
+                      className={`px-2.5 py-2 text-[10px] font-bold transition-colors cursor-pointer ${
+                        imageOrientation === "landscape"
+                          ? "bg-blue-600 text-white"
+                          : "bg-white text-[#64748b] hover:bg-neutral-50"
+                      }`}
+                    >
+                      ▬
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setImageOrientation("portrait")}
+                      title="Portrait (4:5)"
+                      className={`px-2.5 py-2 text-[10px] font-bold border-l border-[#cbd5e1] transition-colors cursor-pointer ${
+                        imageOrientation === "portrait"
+                          ? "bg-blue-600 text-white"
+                          : "bg-white text-[#64748b] hover:bg-neutral-50"
+                      }`}
+                    >
+                      ▮
+                    </button>
+                  </div>
+                </div>
+
+                {/* Image Preview — aspect ratio matches chosen orientation */}
+                <div
+                  className={`relative w-full rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0] ${
+                    imageOrientation === "portrait" ? "aspect-[4/5]" : "aspect-video"
+                  }`}
+                >
                   {featuredImageUrl ? (
                     <Image
                       src={featuredImageUrl}
@@ -440,10 +507,21 @@ function StoryFormContent() {
                       Paste an image URL or upload a file to preview
                     </div>
                   )}
-                  <span className="absolute bottom-2 right-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                    Aspect 16:9
-                  </span>
+                  <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+                    {compressedSizeKB !== null && (
+                      <span className="bg-emerald-600/90 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                        {compressedSizeKB} KB
+                      </span>
+                    )}
+                    <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                      {imageOrientation === "portrait" ? "4:5" : "16:9"}
+                    </span>
+                  </div>
                 </div>
+
+                <p className="text-[10px] text-[#94a3b8] text-center">
+                  Auto-detected orientation · Images compressed to WebP ≤200 KB
+                </p>
               </div>
             </div>
 

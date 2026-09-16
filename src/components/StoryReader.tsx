@@ -59,6 +59,24 @@ export default function StoryReader({ story }: StoryReaderProps) {
   const [isLiked, setIsLiked] = useState(false);
   const [isBookmarked, setIsBookmarked] = useState(false);
 
+  // Cover image orientation — detected from real image dimensions
+  const [coverOrientation, setCoverOrientation] = useState<"landscape" | "portrait">("landscape");
+
+  // Detect cover orientation on mount
+  useEffect(() => {
+    if (!story.coverImage || typeof window === "undefined") return;
+    // Skip detection for plain URLs with known dimensions (they'll just render)
+    const img = new window.Image();
+    img.onload = () => {
+      if (img.naturalHeight > img.naturalWidth) {
+        setCoverOrientation("portrait");
+      } else {
+        setCoverOrientation("landscape");
+      }
+    };
+    img.src = story.coverImage;
+  }, [story.coverImage]);
+
   // Comments state
   const [comments, setComments] = useState<AdminComment[]>([]);
   const [commentText, setCommentText] = useState("");
@@ -524,14 +542,18 @@ export default function StoryReader({ story }: StoryReaderProps) {
           className="mb-6"
         />
 
-        {/* Featured Cover Image */}
-        <div className="relative w-full aspect-video sm:aspect-16/9 rounded-2xl overflow-hidden mb-8 bg-[#eee8df]">
+        {/* Featured Cover Image — aspect ratio adapts to portrait or landscape */}
+        <div
+          className={`relative w-full rounded-2xl overflow-hidden mb-8 bg-[#eee8df] ${
+            coverOrientation === "portrait" ? "aspect-[4/5] max-w-sm mx-auto" : "aspect-video"
+          }`}
+        >
           <Image
             src={story.coverImage}
             alt={story.coverImageAlt}
             fill
             priority
-            sizes="(max-width: 768px) 100vw, 768px"
+            sizes={coverOrientation === "portrait" ? "(max-width: 768px) 80vw, 384px" : "(max-width: 768px) 100vw, 768px"}
             className="object-cover"
           />
         </div>

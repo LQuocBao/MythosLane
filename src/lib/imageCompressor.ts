@@ -1,15 +1,18 @@
 /**
- * Compresses an uploaded File or Base64 data URL into a lightweight WebP/JPEG data URL (under 150KB).
- * Prevents 413 CONTENT_TOO_LARGE errors on Vercel and production servers.
+ * Compresses an uploaded File or Base64 data URL into a lightweight WebP/JPEG data URL.
+ * - Supports both landscape and portrait images without distortion.
+ * - Iteratively reduces quality until the output is under targetKB (default 200KB).
+ * - Falls back to JPEG if WebP is not supported.
  */
 export async function compressImage(
   source: File | string,
-  maxWidth = 1200,
-  maxHeight = 1200,
-  quality = 0.8
+  maxWidth = 1600,
+  maxHeight = 1600,
+  quality = 0.85,
+  targetKB = 200
 ): Promise<string> {
   return new Promise((resolve) => {
-    // If string URL (not base64 data URL), return directly
+    // If plain URL (not base64 data URL), return directly
     if (typeof source === 'string' && !source.startsWith('data:image')) {
       resolve(source);
       return;
@@ -20,21 +23,18 @@ export async function compressImage(
       return;
     }
 
-    const img = new Image();
+    const img = new window.Image();
     img.crossOrigin = 'anonymous';
 
     img.onload = () => {
-      let width = img.width;
-      let height = img.height;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
 
+      // Scale down proportionally (preserve aspect ratio for both portrait & landscape)
       if (width > maxWidth || height > maxHeight) {
-        if (width / height > maxWidth / maxHeight) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        } else {
-          width = Math.round((width * maxHeight) / height);
-          width = maxHeight;
-        }
+        const ratio = Math.min(maxWidth / width, maxHeight / height);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
       }
 
       const canvas = document.createElement('canvas');
@@ -49,10 +49,34 @@ export async function compressImage(
 
       ctx.drawImage(img, 0, 0, width, height);
 
-      // Try webp first for maximum compression efficiency, fallback to jpeg
-      let dataUrl = canvas.toDataURL('image/webp', quality);
-      if (!dataUrl.startsWith('data:image/webp')) {
-        dataUrl = canvas.toDataURL('image/jpeg', quality);
+      // Check if browser supports WebP output
+      const supportsWebP = canvas.toDataURL('image/webp', 0.9).startsWith('data:image/webp');
+      const mimeType = supportsWebP ? 'image/webp' : 'image/jpeg';
+
+      // Iteratively reduce quality until file size is below targetKB
+      const targetBytes = targetKB * 1024;
+      let q = quality;
+      let dataUrl = canvas.toDataURL(mimeType, q);
+
+      // Calculate approximate byte size of base64 data URL
+      const getBytes = (url: string) => Math.round((url.length - (url.indexOf(',') + 1)) * 3 / 4);
+
+      // Reduce quality in steps if still too large
+      while (getBytes(dataUrl) > targetBytes && q > 0.3) {
+        q = Math.round((q - 0.08) * 100) / 100;
+        dataUrl = canvas.toDataURL(mimeType, q);
+      }
+
+      // Last resort: halve dimensions
+      if (getBytes(dataUrl) > targetBytes * 1.5) {
+        const smallCanvas = document.createElement('canvas');
+        smallCanvas.width = Math.round(width * 0.6);
+        smallCanvas.height = Math.round(height * 0.6);
+        const smallCtx = smallCanvas.getContext('2d');
+        if (smallCtx) {
+          smallCtx.drawImage(img, 0, 0, smallCanvas.width, smallCanvas.height);
+          dataUrl = smallCanvas.toDataURL(mimeType, 0.7);
+        }
       }
 
       resolve(dataUrl);
