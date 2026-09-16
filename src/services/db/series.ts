@@ -10,10 +10,13 @@ function mapDbSeries(dbSeries: any): Series {
   }
 
   let safeCoverImage = dbSeries.coverImage;
+  // Guard: only strip truly uncompressed legacy base64 blobs (>500,000 chars ≈ >375KB raw).
+  // Our client-side compressor caps output at 200KB (~270,000 base64 chars), so valid
+  // compressed uploads are never stripped. This only catches old 30MB+ raw uploads.
   if (
     typeof safeCoverImage === "string" &&
     safeCoverImage.startsWith("data:image") &&
-    safeCoverImage.length > 200000
+    safeCoverImage.length > 500000
   ) {
     safeCoverImage =
       "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop";

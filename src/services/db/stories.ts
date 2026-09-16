@@ -47,13 +47,13 @@ function mapDbStoryToStory(
     : [];
 
   let safeCoverImage = dbStory.coverImage;
-  // If a legacy story record in the DB contains an uncompressed 30MB base64 image (length > 200,000),
-  // sanitize it so Next.js static page generation does not exceed Vercel's 19MB prerender limit.
-  // Newly uploaded/edited stories are compressed client-side to ~50KB WebP (length < 70,000) and preserve their exact image.
+  // Guard: only strip truly uncompressed legacy base64 blobs (>500,000 chars ≈ >375KB raw).
+  // Our client-side compressor caps output at 200KB (~270,000 base64 chars), so valid
+  // compressed uploads are never stripped. This only catches old 30MB+ raw uploads.
   if (
     typeof safeCoverImage === "string" &&
     safeCoverImage.startsWith("data:image") &&
-    safeCoverImage.length > 200000
+    safeCoverImage.length > 500000
   ) {
     safeCoverImage =
       "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop";
