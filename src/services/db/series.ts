@@ -9,12 +9,22 @@ function mapDbSeries(dbSeries: any): Series {
     chapters = [];
   }
 
+  let safeCoverImage = dbSeries.coverImage;
+  if (
+    typeof safeCoverImage === "string" &&
+    safeCoverImage.startsWith("data:image") &&
+    safeCoverImage.length > 200000
+  ) {
+    safeCoverImage =
+      "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop";
+  }
+
   return {
     id: dbSeries.id,
     slug: dbSeries.slug,
     title: dbSeries.title,
     description: dbSeries.description,
-    coverImage: dbSeries.coverImage,
+    coverImage: safeCoverImage,
     category: dbSeries.category,
     categorySlug: dbSeries.categorySlug,
     totalChapters: dbSeries.totalChapters,

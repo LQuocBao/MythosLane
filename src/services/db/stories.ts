@@ -46,6 +46,19 @@ function mapDbStoryToStory(
       })
     : [];
 
+  let safeCoverImage = dbStory.coverImage;
+  // If a legacy story record in the DB contains an uncompressed 30MB base64 image (length > 200,000),
+  // sanitize it so Next.js static page generation does not exceed Vercel's 19MB prerender limit.
+  // Newly uploaded/edited stories are compressed client-side to ~50KB WebP (length < 70,000) and preserve their exact image.
+  if (
+    typeof safeCoverImage === "string" &&
+    safeCoverImage.startsWith("data:image") &&
+    safeCoverImage.length > 200000
+  ) {
+    safeCoverImage =
+      "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop";
+  }
+
   return {
     id: dbStory.id,
     slug: dbStory.slug,
@@ -53,7 +66,7 @@ function mapDbStoryToStory(
     subtitle: dbStory.subtitle || undefined,
     category: dbStory.category,
     categorySlug: dbStory.categorySlug,
-    coverImage: dbStory.coverImage,
+    coverImage: safeCoverImage,
     coverImageAlt: dbStory.coverImageAlt || dbStory.title,
     publishedDate: dbStory.publishedDate,
     publishedIso: dbStory.publishedIso,
