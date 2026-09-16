@@ -307,6 +307,21 @@ function StoryFormContent() {
         ? parsedTags
         : [categoryObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama")];
 
+    const cleanParagraphText = (htmlText: string) => {
+      if (!htmlText) return "";
+      if (typeof document !== "undefined") {
+        const div = document.createElement("div");
+        div.innerHTML = htmlText;
+        return div.textContent || div.innerText || "";
+      }
+      return htmlText.replace(/<[^>]*>/g, "");
+    };
+
+    const firstParaClean = cleanParagraphText(paragraphs[0] || "");
+    const excerptText =
+      firstParaClean.slice(0, 160) + (firstParaClean.length > 160 ? "..." : "") ||
+      "Captivating Australian story.";
+
     const storyToSave: Story = {
       id: existingStory?.id || storyId || `story-${Date.now()}`,
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -324,9 +339,7 @@ function StoryFormContent() {
           year: "numeric",
         }),
       publishedIso: existingStory?.publishedIso || new Date().toISOString(),
-      excerpt:
-        paragraphs[0]?.slice(0, 160) + (paragraphs[0]?.length > 160 ? "..." : "") ||
-        "Captivating Australian story.",
+      excerpt: excerptText,
       parts: [
         {
           partNumber: 1,
@@ -723,10 +736,10 @@ function StoryFormContent() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  {isEditing ? "Đã cập nhật bài viết thành công!" : "Đã đăng bài viết thành công!"}
+                  {isEditing ? "Story Updated Successfully!" : "Story Published Successfully!"}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Thông tin bài viết đã sẵn sàng. Bạn có thể sao chép link bên dưới để chia sẻ ngay.
+                  Story details are ready. You can copy the public link below to share immediately.
                 </p>
               </div>
             </div>
@@ -784,7 +797,7 @@ function StoryFormContent() {
             {/* Quick Copy Link Section */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-700">
-                Link bài viết (Dán lên Facebook, Quảng cáo, Zalo...):
+                Story Link (Share on Facebook, Social, Ads...):
               </label>
               <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg p-1.5 pl-3">
                 <Link2 size={16} className="text-slate-400 shrink-0" />
@@ -811,12 +824,12 @@ function StoryFormContent() {
                   {linkCopied ? (
                     <>
                       <Check size={14} />
-                      <span>Đã sao chép!</span>
+                      <span>Copied!</span>
                     </>
                   ) : (
                     <>
                       <Copy size={14} />
-                      <span>Sao chép Link</span>
+                      <span>Copy Link</span>
                     </>
                   )}
                 </button>
@@ -830,7 +843,7 @@ function StoryFormContent() {
                 onClick={() => setSavedStoryModal(null)}
                 className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
-                Tiếp tục chỉnh sửa
+                Continue Editing
               </button>
 
               <div className="flex items-center gap-2">
@@ -841,7 +854,7 @@ function StoryFormContent() {
                   className="px-3 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <ExternalLink size={14} />
-                  <span>Xem bài viết</span>
+                  <span>View Story</span>
                 </a>
 
                 <button
@@ -849,7 +862,7 @@ function StoryFormContent() {
                   onClick={() => router.push("/admin/stories")}
                   className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  Về danh sách bài viết
+                  Back to Stories
                 </button>
               </div>
             </div>
