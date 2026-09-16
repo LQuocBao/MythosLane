@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { getStoryById, saveStory, getStoredStories, getStoredCategories } from "@/lib/store";
 import { Story } from "@/types/story";
 import { AdminCategory } from "@/types/admin";
+import { compressImage } from "@/lib/imageCompressor";
 import {
   ArrowLeft,
   Save,
@@ -209,17 +210,16 @@ function StoryFormContent() {
     }
   };
 
-  // Image Upload handler
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Image Upload handler with auto-compression
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (reader.result) {
-          setFeaturedImageUrl(reader.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImage(file);
+        setFeaturedImageUrl(compressed);
+      } catch (err) {
+        console.error("Image compression error:", err);
+      }
     }
   };
 
@@ -245,6 +245,12 @@ function StoryFormContent() {
       return;
     }
 
+    // Ensure cover image is lightweight
+    let finalCoverImage = featuredImageUrl;
+    if (featuredImageUrl.startsWith("data:image")) {
+      finalCoverImage = await compressImage(featuredImageUrl);
+    }
+
     const paragraphs = extractParagraphs(contentHtml);
     const categoryObj = categories.find((c) => c.slug === selectedCategory);
 
@@ -264,7 +270,7 @@ function StoryFormContent() {
       subtitle: existingStory?.subtitle || "",
       category: categoryObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama"),
       categorySlug: selectedCategory,
-      coverImage: featuredImageUrl,
+      coverImage: finalCoverImage,
       coverImageAlt: title,
       publishedDate:
         existingStory?.publishedDate ||

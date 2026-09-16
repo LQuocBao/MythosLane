@@ -46,6 +46,16 @@ function mapDbStoryToStory(
       })
     : [];
 
+  let safeCoverImage = dbStory.coverImage;
+  if (
+    typeof safeCoverImage === "string" &&
+    safeCoverImage.length > 300000 &&
+    safeCoverImage.startsWith("data:image")
+  ) {
+    safeCoverImage =
+      "https://images.unsplash.com/photo-1595878715977-2e8f8df18ea8?w=800&h=600&fit=crop";
+  }
+
   return {
     id: dbStory.id,
     slug: dbStory.slug,
@@ -53,7 +63,7 @@ function mapDbStoryToStory(
     subtitle: dbStory.subtitle || undefined,
     category: dbStory.category,
     categorySlug: dbStory.categorySlug,
-    coverImage: dbStory.coverImage,
+    coverImage: safeCoverImage,
     coverImageAlt: dbStory.coverImageAlt || dbStory.title,
     publishedDate: dbStory.publishedDate,
     publishedIso: dbStory.publishedIso,

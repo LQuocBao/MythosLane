@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { getStoredStories, getStoredSeries, getSeriesById, saveSeries, getStoredCategories } from "@/lib/store";
 import { Series, Story } from "@/types/story";
 import { AdminCategory } from "@/types/admin";
+import { compressImage } from "@/lib/imageCompressor";
 import {
   ArrowLeft,
   Save,
@@ -128,16 +129,15 @@ function SeriesFormContent() {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (reader.result) {
-          setCoverImage(reader.result as string);
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImage(file);
+        setCoverImage(compressed);
+      } catch (err) {
+        console.error("Series cover compression error:", err);
+      }
     }
   };
 
@@ -161,6 +161,11 @@ function SeriesFormContent() {
       return;
     }
 
+    let finalCoverImage = coverImage;
+    if (coverImage.startsWith("data:image")) {
+      finalCoverImage = await compressImage(coverImage);
+    }
+
     const catObj = categories.find((c) => c.slug === categorySlug);
 
     // Build chapter sequence objects
@@ -182,7 +187,7 @@ function SeriesFormContent() {
       slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: title.trim(),
       description: description.trim(),
-      coverImage,
+      coverImage: finalCoverImage,
       category: catObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama"),
       categorySlug,
       totalChapters: chapters?.length || 1,
