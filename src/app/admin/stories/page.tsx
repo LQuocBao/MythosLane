@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Story } from "@/types/story";
 import { getStoredStories, deleteStory, getStoredCategories } from "@/lib/store";
 import { AdminCategory } from "@/types/admin";
-import { Plus, Search, Edit3, Trash2, Eye } from "lucide-react";
+import { Plus, Search, Edit3, Trash2, Eye, Link2, Check } from "lucide-react";
 
 export default function AdminStoriesPage() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -22,6 +22,7 @@ export default function AdminStoriesPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Story | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Load from store & database on mount
   useEffect(() => {
@@ -81,6 +82,14 @@ export default function AdminStoriesPage() {
       setStories(stories.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     }
+  };
+
+  const handleCopyLink = (story: Story) => {
+    const url = `${window.location.origin}/story/${story.slug}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopiedId(story.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const columns: Column<Story>[] = [
@@ -244,6 +253,28 @@ export default function AdminStoriesPage() {
           keyExtractor={(s) => s.id}
           actions={(story) => (
             <div className="flex items-center justify-end gap-1.5">
+              {/* Copy Link */}
+              <button
+                onClick={() => handleCopyLink(story)}
+                className={`relative p-1.5 rounded-haven-sm transition-haven cursor-pointer ${
+                  copiedId === story.id
+                    ? "text-emerald-600 bg-emerald-50"
+                    : "text-haven-text-muted hover:text-blue-600 hover:bg-blue-50"
+                }`}
+                title="Copy story link (for Facebook/social sharing)"
+              >
+                {copiedId === story.id ? (
+                  <Check size={15} />
+                ) : (
+                  <Link2 size={15} />
+                )}
+                {copiedId === story.id && (
+                  <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded whitespace-nowrap pointer-events-none">
+                    Copied!
+                  </span>
+                )}
+              </button>
+
               <Link
                 href={`/story/${story.slug}`}
                 target="_blank"
