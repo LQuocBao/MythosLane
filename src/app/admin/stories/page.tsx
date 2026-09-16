@@ -13,6 +13,7 @@ import { Story } from "@/types/story";
 import { getStoredStories, deleteStory, getStoredCategories } from "@/lib/store";
 import { AdminCategory } from "@/types/admin";
 import { Plus, Search, Edit3, Trash2, Eye, Link2, Check } from "lucide-react";
+import { showToast } from "@/components/ui/Toast";
 
 export default function AdminStoriesPage() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -75,12 +76,26 @@ export default function AdminStoriesPage() {
     return true;
   });
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteTarget) {
-      deleteStory(deleteTarget.id);
-      fetch(`/api/stories/${deleteTarget.id}`, { method: "DELETE" }).catch(() => {});
-      setStories(stories.filter((s) => s.id !== deleteTarget.id));
+      const target = deleteTarget;
+      deleteStory(target.id);
+      if (target.slug) deleteStory(target.slug);
+
+      setStories((prev) => prev.filter((s) => s.id !== target.id && s.slug !== target.slug));
       setDeleteTarget(null);
+
+      try {
+        await fetch(`/api/stories/${target.id}`, { method: "DELETE" });
+      } catch (err) {
+        console.warn("Failed to sync delete with DB:", err);
+      }
+
+      showToast({
+        type: "success",
+        title: "Story Deleted",
+        message: `"${target.title}" has been deleted successfully.`,
+      });
     }
   };
 
@@ -96,6 +111,7 @@ export default function AdminStoriesPage() {
     {
       key: "title",
       header: "Story Details",
+      sortValue: (story) => story.title,
       render: (story) => (
         <div className="flex items-center gap-3">
           <div className="relative w-12 h-14 rounded-haven-sm overflow-hidden bg-haven-muted shrink-0 border border-haven-border">
@@ -124,6 +140,7 @@ export default function AdminStoriesPage() {
       key: "category",
       header: "Category & Tags",
       hideOnMobile: true,
+      sortValue: (story) => story.category,
       render: (story) => (
         <div className="space-y-1">
           <span className="text-xs font-semibold text-haven-primary block">
@@ -145,6 +162,7 @@ export default function AdminStoriesPage() {
     {
       key: "parts",
       header: "Length",
+      sortValue: (story) => story.parts?.length || 1,
       render: (story) => (
         <div>
           <span className="font-bold text-xs text-haven-primary block">
@@ -154,9 +172,10 @@ export default function AdminStoriesPage() {
       ),
     },
     {
-      key: "views",
+      key: "viewsCount",
       header: "Engagement",
       hideOnMobile: true,
+      sortValue: (story) => story.viewsCount || 0,
       render: (story) => (
         <div className="text-xs">
           <span className="font-semibold text-haven-primary block">
@@ -171,6 +190,7 @@ export default function AdminStoriesPage() {
     {
       key: "status",
       header: "Status",
+      sortValue: (story) => (story.featured ? "Featured" : "Published"),
       render: (story) => (
         <Badge variant={story.featured ? "accent" : "success"} size="sm">
           {story.featured ? "Featured" : "Published"}
@@ -181,6 +201,7 @@ export default function AdminStoriesPage() {
       key: "publishedDate",
       header: "Published",
       hideOnMobile: true,
+      sortValue: (story) => story.publishedIso || story.publishedDate,
       render: (story) => (
         <span className="text-haven-text-muted text-xs">
           {story.publishedDate}

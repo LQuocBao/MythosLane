@@ -11,6 +11,7 @@ export interface Column<T> {
   className?: string;
   hideOnMobile?: boolean;
   sortable?: boolean;
+  sortValue?: (row: T) => string | number | boolean;
 }
 
 export interface DataTableProps<T> {
@@ -69,9 +70,10 @@ export function DataTable<T>({
   // Sort data
   const sortedData = useMemo(() => {
     if (!sortKey) return data;
+    const colDef = columns.find((c) => c.key === sortKey);
     return [...data].sort((a, b) => {
-      const valA = (a as Record<string, unknown>)[sortKey];
-      const valB = (b as Record<string, unknown>)[sortKey];
+      const valA = colDef?.sortValue ? colDef.sortValue(a) : (a as Record<string, unknown>)[sortKey];
+      const valB = colDef?.sortValue ? colDef.sortValue(b) : (b as Record<string, unknown>)[sortKey];
       if (valA === valB) return 0;
       if (valA == null) return 1;
       if (valB == null) return -1;
@@ -80,12 +82,18 @@ export function DataTable<T>({
         return sortDirection === 'asc' ? valA - valB : valB - valA;
       }
 
+      if (typeof valA === 'boolean' && typeof valB === 'boolean') {
+        return sortDirection === 'asc'
+          ? valA === valB ? 0 : valA ? -1 : 1
+          : valA === valB ? 0 : valA ? 1 : -1;
+      }
+
       const strA = String(valA).toLowerCase();
       const strB = String(valB).toLowerCase();
       const cmp = strA.localeCompare(strB, undefined, { numeric: true });
       return sortDirection === 'asc' ? cmp : -cmp;
     });
-  }, [data, sortKey, sortDirection]);
+  }, [data, sortKey, sortDirection, columns]);
 
   if (isLoading) {
     return (

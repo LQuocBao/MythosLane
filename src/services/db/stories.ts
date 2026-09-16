@@ -322,7 +322,14 @@ export async function updateStoryInDb(
 
 // 6. Delete Story
 export async function deleteStoryFromDb(id: string): Promise<void> {
-  await prisma.story.delete({
-    where: { id },
+  const existing = await prisma.story.findFirst({
+    where: {
+      OR: [{ id }, { slug: id }],
+    },
   });
+
+  if (existing) {
+    await prisma.storyPart.deleteMany({ where: { storyId: existing.id } });
+    await prisma.story.delete({ where: { id: existing.id } });
+  }
 }

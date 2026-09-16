@@ -77,7 +77,13 @@ function safeSetItem<T>(key: string, value: T): void {
 
 // ================= STORIES =================
 export function getStoredStories(): Story[] {
-  return safeGetItem<Story[]>(STORAGE_KEYS.STORIES, STORIES);
+  const stories = safeGetItem<Story[]>(STORAGE_KEYS.STORIES, STORIES);
+  const deleted = safeGetItem<string[]>("mythos_deleted_story_ids", []);
+  if (deleted.length > 0) {
+    const deletedSet = new Set(deleted);
+    return stories.filter((s) => !deletedSet.has(s.id) && !deletedSet.has(s.slug));
+  }
+  return stories;
 }
 
 export function getStoryBySlug(slug: string): Story | undefined {
@@ -121,13 +127,27 @@ export function saveStory(story: Story): Story {
     ];
   }
   safeSetItem(STORAGE_KEYS.STORIES, updated);
+
+  // Un-mark from deleted set if re-saved
+  const deleted = safeGetItem<string[]>("mythos_deleted_story_ids", []);
+  if (deleted.length > 0) {
+    const updatedDeleted = deleted.filter((d) => d !== story.id && d !== story.slug);
+    safeSetItem("mythos_deleted_story_ids", updatedDeleted);
+  }
+
   return index >= 0 ? updated[index] : updated[0];
 }
 
 export function deleteStory(id: string): void {
   const stories = getStoredStories();
-  const updated = stories.filter((s) => s.id !== id);
+  const storyToDelete = stories.find((s) => s.id === id || s.slug === id);
+  const updated = stories.filter((s) => s.id !== id && s.slug !== id);
   safeSetItem(STORAGE_KEYS.STORIES, updated);
+
+  const deleted = safeGetItem<string[]>("mythos_deleted_story_ids", []);
+  if (id && !deleted.includes(id)) deleted.push(id);
+  if (storyToDelete?.slug && !deleted.includes(storyToDelete.slug)) deleted.push(storyToDelete.slug);
+  safeSetItem("mythos_deleted_story_ids", deleted);
 }
 
 // ================= SERIES =================
