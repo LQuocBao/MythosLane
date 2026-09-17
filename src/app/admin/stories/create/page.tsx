@@ -25,6 +25,7 @@ import {
   Link2,
 } from "lucide-react";
 import { showToast } from "@/components/ui/Toast";
+import { stripHtml } from "@/lib/textUtils";
 
 function extractParagraphs(html: string): string[] {
   if (!html || !html.trim()) return [""];
@@ -307,17 +308,7 @@ function StoryFormContent() {
         ? parsedTags
         : [categoryObj?.name || (categories.find((c) => c.slug !== "all")?.name || "Drama")];
 
-    const cleanParagraphText = (htmlText: string) => {
-      if (!htmlText) return "";
-      if (typeof document !== "undefined") {
-        const div = document.createElement("div");
-        div.innerHTML = htmlText;
-        return div.textContent || div.innerText || "";
-      }
-      return htmlText.replace(/<[^>]*>/g, "");
-    };
-
-    const firstParaClean = cleanParagraphText(paragraphs[0] || "");
+    const firstParaClean = stripHtml(paragraphs[0] || "");
     const excerptText =
       firstParaClean.slice(0, 160) + (firstParaClean.length > 160 ? "..." : "") ||
       "Captivating Australian story.";

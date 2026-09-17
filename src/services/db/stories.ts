@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Story, StoryPart } from "@/types/story";
+import { stripHtml } from "@/lib/textUtils";
 
 export interface GetStoriesPagedParams {
   page?: number;
@@ -79,7 +80,7 @@ function mapDbStoryToStory(
       avatar: dbStory.authorAvatar,
       role: dbStory.authorRole,
     },
-    excerpt: dbStory.excerpt,
+    excerpt: stripHtml(dbStory.excerpt),
     parts: mappedParts,
     tags: parsedTags,
     viewsCount: dbStory.viewsCount,
@@ -236,8 +237,8 @@ export async function createStoryInDb(data: Partial<Story> & { title: string; ca
       authorAvatar: data.author?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120",
       authorRole: data.author?.role || "Senior Fiction Editor",
       excerpt:
-        data.excerpt ||
-        data.parts[0]?.paragraphs[0]?.slice(0, 160) ||
+        stripHtml(data.excerpt) ||
+        stripHtml(data.parts[0]?.paragraphs[0])?.slice(0, 160) ||
         "Australian drama story.",
       tags: JSON.stringify(data.tags || []),
       viewsCount: data.viewsCount || 0,
