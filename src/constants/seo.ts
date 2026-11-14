@@ -34,4 +34,4 @@ export const OG_IMAGE_PATH = "https://images.unsplash.com/photo-1506973035872-a4
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
-export const GOOGLE_SITE_VERIFICATION = "google-site-verification-token";
+export const GOOGLE_SITE_VERIFICATION = "wel_YpAqRzgz9G6iccHZm4K7rlfGlw_EHqIhE48QwLI";
