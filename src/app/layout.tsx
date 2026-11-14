@@ -114,6 +114,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Google Site Verification for Google Search Console */}
+        <meta
+          name="google-site-verification"
+          content="wel_YpAqRzgz9G6iccHZm4K7rlfGlw_EHqIhE48QwLI"
+        />
         {/* Google AdSense Script - SSR Rendered for Google Crawler Verification */}
         <script
           async
