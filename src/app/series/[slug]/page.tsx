@@ -9,7 +9,7 @@ import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { BookOpen, Layers, Clock, ArrowRight, ArrowLeft } from "lucide-react";
 
 export const dynamicParams = true;
-export const revalidate = 60;
+export const revalidate = 86400; // Cache series daily to save Vercel ISR quota
 
 interface SeriesPageProps {
   params: Promise<{

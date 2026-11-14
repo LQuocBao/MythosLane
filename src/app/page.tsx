@@ -2,7 +2,7 @@ import { getStoriesPaged } from "@/services/db/stories";
 import { STORIES } from "@/data/stories";
 import StoryFeed from "@/components/StoryFeed";
 
-export const revalidate = 60; // Revalidate feed every 60s for ISR
+export const revalidate = 3600; // Revalidate feed hourly to save Vercel ISR writes
 
 export default async function HomePage() {
   let initialStories = [];

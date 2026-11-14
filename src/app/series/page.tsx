@@ -7,7 +7,7 @@ import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { BookOpen, Layers, Clock, ArrowRight } from "lucide-react";
 
-export const revalidate = 60;
+export const revalidate = 3600; // Save Vercel ISR quota
 
 export const metadata = buildMetadata({
   path: "/series",

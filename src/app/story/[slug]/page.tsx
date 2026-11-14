@@ -10,7 +10,7 @@ import {
 } from "@/services/seo/structured-data";
 
 export const dynamicParams = true;
-export const revalidate = 60; // Enable ISR for instant live rendering of newly created stories
+export const revalidate = 86400; // Cache stories daily to prevent exceeding Vercel ISR write quota
 
 interface StoryPageProps {
   params: Promise<{

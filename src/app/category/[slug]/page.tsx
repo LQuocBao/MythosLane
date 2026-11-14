@@ -6,7 +6,7 @@ import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { prisma } from "@/lib/prisma";
 import { getStoriesPaged } from "@/services/db/stories";
 
-export const revalidate = 60;
+export const revalidate = 3600; // Save Vercel ISR quota
 
 interface CategoryPageProps {
   params: Promise<{
