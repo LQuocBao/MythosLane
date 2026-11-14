@@ -94,6 +94,9 @@ export const metadata: Metadata = {
   verification: {
     google: GOOGLE_SITE_VERIFICATION,
   },
+  other: {
+    "google-adsense-account": "ca-pub-3708236911757638",
+  },
 };
 
 export default function RootLayout({
@@ -111,11 +114,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Google AdSense Script for Site Verification & Auto Ads */}
+        {/* Google AdSense Script - SSR Rendered for Google Crawler Verification */}
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3708236911757638"
           crossOrigin="anonymous"
+          id="google-adsense-script"
         />
         {/* Global JSON-LD Schemas for Googlebot */}
         <script

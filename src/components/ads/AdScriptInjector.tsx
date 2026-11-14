@@ -12,7 +12,7 @@ export function AdScriptInjector() {
       // 1. Google AdSense script injection
       if (adSettings && adSettings.adsenseClientId && adSettings.enableAutoAds) {
         const scriptId = 'google-adsense-script';
-        if (!document.getElementById(scriptId)) {
+        if (!document.getElementById(scriptId) && !document.querySelector('script[src*="adsbygoogle.js"]')) {
           const script = document.createElement('script');
           script.id = scriptId;
           script.async = true;
