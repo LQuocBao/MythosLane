@@ -38,7 +38,7 @@ export default function CategoryPills({
           setCategories(data.categories);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [propCategories]);
 
   return (
@@ -54,11 +54,10 @@ export default function CategoryPills({
               <button
                 key={cat.slug}
                 onClick={() => onSelectCategory(cat.slug)}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                  isActive
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all ${isActive
                     ? "bg-[#221f1d] text-white shadow-xs scale-[1.02]"
                     : "bg-[#eee7dc] text-gray-700 hover:bg-[#e4ddd0]"
-                }`}
+                  }`}
               >
                 {cat.name}
               </button>
@@ -69,11 +68,10 @@ export default function CategoryPills({
             <Link
               key={cat.slug}
               href={cat.slug === "all" ? "/" : `/category/${cat.slug}`}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all ${
-                isActive
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all ${isActive
                   ? "bg-[#221f1d] text-white shadow-xs"
                   : "bg-[#eee7dc] text-gray-700 hover:bg-[#e4ddd0]"
-              }`}
+                }`}
             >
               {cat.name}
             </Link>

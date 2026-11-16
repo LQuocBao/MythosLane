@@ -24,7 +24,7 @@ export async function generateStaticParams() {
     if (dbSeries && dbSeries.length > 0) {
       return dbSeries.map((s) => ({ slug: s.slug }));
     }
-  } catch {}
+  } catch { }
   return SERIES.map((s) => ({
     slug: s.slug,
   }));
@@ -80,7 +80,7 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
     if (paged.stories && paged.stories.length > 0) {
       allStories = paged.stories;
     }
-  } catch {}
+  } catch { }
 
   // Find all stories belonging to this series
   const seriesStories = allStories.filter(
@@ -91,11 +91,11 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
     series.chapters && series.chapters.length > 0
       ? series.chapters
       : seriesStories.map((s, idx) => ({
-          id: s.id,
-          slug: s.slug,
-          title: s.title,
-          chapterNumber: s.chapterNumber || idx + 1,
-        }));
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        chapterNumber: s.chapterNumber || idx + 1,
+      }));
 
   const url = canonicalUrl(`/series/${series.slug}`);
   const breadcrumbSchema = breadcrumbListJsonLd([
@@ -165,11 +165,10 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
                   {series.category}
                 </span>
                 <span
-                  className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                    series.status === "Completed"
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-blue-100 text-blue-800"
-                  }`}
+                  className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${series.status === "Completed"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-blue-100 text-blue-800"
+                    }`}
                 >
                   {series.status}
                 </span>

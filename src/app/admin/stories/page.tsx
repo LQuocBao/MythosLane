@@ -43,7 +43,7 @@ export default function AdminStoriesPage() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/categories")
       .then((res) => res.json())
@@ -52,7 +52,7 @@ export default function AdminStoriesPage() {
           setCategories(data.categories);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const filteredStories = stories.filter((s) => {
@@ -277,11 +277,10 @@ export default function AdminStoriesPage() {
               {/* Copy Link */}
               <button
                 onClick={() => handleCopyLink(story)}
-                className={`relative p-1.5 rounded-haven-sm transition-haven cursor-pointer ${
-                  copiedId === story.id
+                className={`relative p-1.5 rounded-haven-sm transition-haven cursor-pointer ${copiedId === story.id
                     ? "text-emerald-600 bg-emerald-50"
                     : "text-haven-text-muted hover:text-blue-600 hover:bg-blue-50"
-                }`}
+                  }`}
                 title="Copy story link (for Facebook/social sharing)"
               >
                 {copiedId === story.id ? (

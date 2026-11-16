@@ -113,11 +113,10 @@ export default function ReadingToolbar({
             {/* Audio narrator button */}
             <button
               onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all ${
-                isPlayingAudio
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-full border transition-all ${isPlayingAudio
                   ? "border-blue-500 text-blue-600 bg-blue-50"
                   : "border-[var(--card-border)] hover:text-[var(--foreground)]"
-              }`}
+                }`}
               title="Listen to AI narration"
             >
               {isPlayingAudio ? (
@@ -143,11 +142,10 @@ export default function ReadingToolbar({
               onClick={() =>
                 setFontFamily(fontFamily === "serif" ? "sans" : "serif")
               }
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
-                fontFamily === "serif"
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${fontFamily === "serif"
                   ? "border-amber-700/40 text-amber-900 bg-amber-50/60 font-serif"
                   : "border-gray-200 text-gray-700 bg-white"
-              }`}
+                }`}
               title="Switch Reading Font (Serif Book vs Modern Sans)"
             >
               {fontFamily === "serif" ? "Serif" : "Sans"}
@@ -156,11 +154,10 @@ export default function ReadingToolbar({
             {/* Bookmark button */}
             <button
               onClick={toggleBookmark}
-              className={`p-1.5 rounded-md transition-colors ${
-                isBookmarked
+              className={`p-1.5 rounded-md transition-colors ${isBookmarked
                   ? "text-blue-600"
                   : "hover:bg-black/5 hover:text-[var(--foreground)]"
-              }`}
+                }`}
               title={isBookmarked ? "Story saved" : "Bookmark this story"}
             >
               {isBookmarked ? (

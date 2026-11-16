@@ -35,7 +35,7 @@ function extractParagraphs(html: string): string[] {
   // Extract paragraphs or block elements while preserving HTML formatting (bold, italic, links, colors)
   const div = document.createElement("div");
   div.innerHTML = html;
-  
+
   // Find all top-level blocks or paragraphs
   const blocks = div.querySelectorAll("p, blockquote, h2, h3, h4, h5, ul, ol, div");
   if (blocks.length > 0) {
@@ -148,7 +148,7 @@ function StoryFormContent() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     const stored = getStoredCategories();
     if (stored && stored.length > 0) {
@@ -171,7 +171,7 @@ function StoryFormContent() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [storyId]);
 
   // Load existing story data if editing
@@ -199,8 +199,8 @@ function StoryFormContent() {
         // Convert parts to HTML
         const html = found.parts
           ? found.parts
-              .map((p) => (p.paragraphs || []).map((para) => `<p>${para}</p>`).join(""))
-              .join("")
+            .map((p) => (p.paragraphs || []).map((para) => `<p>${para}</p>`).join(""))
+            .join("")
           : "";
         setContentHtml(html);
         const allText = found.parts
@@ -480,11 +480,10 @@ function StoryFormContent() {
                       type="button"
                       onClick={() => setImageOrientation("landscape")}
                       title="Landscape (16:9)"
-                      className={`px-2.5 py-2 text-[10px] font-bold transition-colors cursor-pointer ${
-                        imageOrientation === "landscape"
+                      className={`px-2.5 py-2 text-[10px] font-bold transition-colors cursor-pointer ${imageOrientation === "landscape"
                           ? "bg-blue-600 text-white"
                           : "bg-white text-[#64748b] hover:bg-neutral-50"
-                      }`}
+                        }`}
                     >
                       ▬
                     </button>
@@ -492,11 +491,10 @@ function StoryFormContent() {
                       type="button"
                       onClick={() => setImageOrientation("portrait")}
                       title="Portrait (4:5)"
-                      className={`px-2.5 py-2 text-[10px] font-bold border-l border-[#cbd5e1] transition-colors cursor-pointer ${
-                        imageOrientation === "portrait"
+                      className={`px-2.5 py-2 text-[10px] font-bold border-l border-[#cbd5e1] transition-colors cursor-pointer ${imageOrientation === "portrait"
                           ? "bg-blue-600 text-white"
                           : "bg-white text-[#64748b] hover:bg-neutral-50"
-                      }`}
+                        }`}
                     >
                       ▮
                     </button>
@@ -505,9 +503,8 @@ function StoryFormContent() {
 
                 {/* Image Preview — aspect ratio matches chosen orientation */}
                 <div
-                  className={`relative w-full rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0] ${
-                    imageOrientation === "portrait" ? "aspect-[4/5]" : "aspect-video"
-                  }`}
+                  className={`relative w-full rounded-md overflow-hidden bg-neutral-100 border border-[#e2e8f0] ${imageOrientation === "portrait" ? "aspect-[4/5]" : "aspect-video"
+                    }`}
                 >
                   {featuredImageUrl ? (
                     <Image
@@ -806,11 +803,10 @@ function StoryFormContent() {
                     setLinkCopied(true);
                     setTimeout(() => setLinkCopied(false), 2000);
                   }}
-                  className={`px-3.5 py-2 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
-                    linkCopied
+                  className={`px-3.5 py-2 rounded-md text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${linkCopied
                       ? "bg-emerald-600 text-white shadow-xs"
                       : "bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
-                  }`}
+                    }`}
                 >
                   {linkCopied ? (
                     <>

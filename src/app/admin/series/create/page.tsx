@@ -70,7 +70,7 @@ function SeriesFormContent() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [seriesId]);
 
   // Load available stories & existing series on mount
@@ -90,7 +90,7 @@ function SeriesFormContent() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     const applySeries = (found: Series) => {
       setExistingSeries(found);
@@ -117,7 +117,7 @@ function SeriesFormContent() {
               applySeries(data.series);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     }
   }, [seriesId]);

@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (dbCats && dbCats.length > 0) {
       activeCategories = dbCats;
     }
-  } catch {}
+  } catch { }
 
   // Root and primary pages
   const staticRoutes: MetadataRoute.Sitemap = [

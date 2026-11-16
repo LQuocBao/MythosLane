@@ -91,8 +91,8 @@ export default function AdminCommentsPage() {
             c.status === "Approved"
               ? "success"
               : c.status === "Hidden"
-              ? "error"
-              : "warning"
+                ? "error"
+                : "warning"
           }
           size="sm"
         >

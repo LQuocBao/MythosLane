@@ -37,7 +37,7 @@ export default function AdminCategoriesPage() {
           return;
         }
       }
-    } catch {}
+    } catch { }
     setCategories(getStoredCategories());
   };
 

@@ -34,7 +34,7 @@ export default async function SeriesIndexPage() {
     if (paged.stories && paged.stories.length > 0) {
       allStories = paged.stories;
     }
-  } catch {}
+  } catch { }
 
   const url = canonicalUrl("/series");
   const breadcrumbs = breadcrumbListJsonLd([
@@ -88,11 +88,11 @@ export default async function SeriesIndexPage() {
               series.chapters && series.chapters.length > 0
                 ? series.chapters
                 : seriesStories.map((s, idx) => ({
-                    id: s.id,
-                    slug: s.slug,
-                    title: s.title,
-                    chapterNumber: s.chapterNumber || idx + 1,
-                  }));
+                  id: s.id,
+                  slug: s.slug,
+                  title: s.title,
+                  chapterNumber: s.chapterNumber || idx + 1,
+                }));
 
             return (
               <article
@@ -111,11 +111,10 @@ export default async function SeriesIndexPage() {
                     />
                     <div className="absolute top-2 left-2">
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs ${
-                          series.status === "Completed"
-                            ? "bg-emerald-600 text-white"
-                            : "bg-blue-600 text-white"
-                        }`}
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-xs ${series.status === "Completed"
+                          ? "bg-emerald-600 text-white"
+                          : "bg-blue-600 text-white"
+                          }`}
                       >
                         {series.status}
                       </span>

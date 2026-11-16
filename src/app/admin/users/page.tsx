@@ -458,38 +458,37 @@ export default function AdminUsersPage() {
           actions={
             isAdmin
               ? (user) => (
-                  <div className="flex items-center justify-end gap-1">
-                    {/* Change password shortcut for user */}
-                    <button
-                      onClick={() => setPasswordTargetEmail(user.email)}
-                      className="p-1.5 rounded-haven-sm text-haven-text-muted hover:text-haven-primary hover:bg-haven-muted transition-haven cursor-pointer"
-                      title={`Change password for ${user.name}`}
-                    >
-                      <KeyRound size={15} />
-                    </button>
+                <div className="flex items-center justify-end gap-1">
+                  {/* Change password shortcut for user */}
+                  <button
+                    onClick={() => setPasswordTargetEmail(user.email)}
+                    className="p-1.5 rounded-haven-sm text-haven-text-muted hover:text-haven-primary hover:bg-haven-muted transition-haven cursor-pointer"
+                    title={`Change password for ${user.name}`}
+                  >
+                    <KeyRound size={15} />
+                  </button>
 
-                    {/* Status toggle (Suspend / Reactivate) */}
-                    <button
-                      onClick={() => setStatusTarget(user)}
-                      className={`p-1.5 rounded-haven-sm transition-haven cursor-pointer ${
-                        user.status === "Active"
-                          ? "text-red-500 hover:text-red-700 hover:bg-red-50"
-                          : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
+                  {/* Status toggle (Suspend / Reactivate) */}
+                  <button
+                    onClick={() => setStatusTarget(user)}
+                    className={`p-1.5 rounded-haven-sm transition-haven cursor-pointer ${user.status === "Active"
+                        ? "text-red-500 hover:text-red-700 hover:bg-red-50"
+                        : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
                       }`}
-                      title={
-                        user.status === "Active"
-                          ? "Suspend staff account"
-                          : "Reactivate staff account"
-                      }
-                    >
-                      {user.status === "Active" ? (
-                        <UserX size={15} />
-                      ) : (
-                        <UserCheck size={15} />
-                      )}
-                    </button>
-                  </div>
-                )
+                    title={
+                      user.status === "Active"
+                        ? "Suspend staff account"
+                        : "Reactivate staff account"
+                    }
+                  >
+                    {user.status === "Active" ? (
+                      <UserX size={15} />
+                    ) : (
+                      <UserCheck size={15} />
+                    )}
+                  </button>
+                </div>
+              )
               : undefined
           }
         />
@@ -504,9 +503,8 @@ export default function AdminUsersPage() {
               ? "Suspend Staff Account"
               : "Reactivate Staff Account"
           }
-          message={`Are you sure you want to ${
-            statusTarget?.status === "Active" ? "suspend access for" : "reactivate access for"
-          } "${statusTarget?.name}" (${statusTarget?.email})?`}
+          message={`Are you sure you want to ${statusTarget?.status === "Active" ? "suspend access for" : "reactivate access for"
+            } "${statusTarget?.name}" (${statusTarget?.email})?`}
           confirmLabel={
             statusTarget?.status === "Active" ? "Suspend Account" : "Reactivate Account"
           }

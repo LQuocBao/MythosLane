@@ -33,18 +33,18 @@ function mapDbStoryToStory(
 
   const mappedParts: StoryPart[] = parts
     ? parts.map((p) => {
-        let paragraphs: string[] = [];
-        try {
-          paragraphs = typeof p.paragraphs === "string" ? JSON.parse(p.paragraphs) : p.paragraphs || [];
-        } catch {
-          paragraphs = [p.paragraphs];
-        }
-        return {
-          partNumber: p.partNumber,
-          partTitle: p.partTitle,
-          paragraphs,
-        };
-      })
+      let paragraphs: string[] = [];
+      try {
+        paragraphs = typeof p.paragraphs === "string" ? JSON.parse(p.paragraphs) : p.paragraphs || [];
+      } catch {
+        paragraphs = [p.paragraphs];
+      }
+      return {
+        partNumber: p.partNumber,
+        partTitle: p.partTitle,
+        paragraphs,
+      };
+    })
     : [];
 
   let safeCoverImage = dbStory.coverImage;

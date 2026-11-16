@@ -15,7 +15,7 @@ export const FloatingStickyAd: React.FC = () => {
       if (slot && slot.enabled === false) {
         setEnabled(false);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   if (!enabled) return null;
@@ -34,7 +34,7 @@ export const FloatingStickyAd: React.FC = () => {
         />
       );
     }
-  } catch {}
+  } catch { }
 
   return null;
 };

@@ -54,9 +54,9 @@ export function buildMetadata(route: RouteDescriptor): Metadata {
       ],
       ...(isArticle && route.publishedTime
         ? {
-            publishedTime: route.publishedTime,
-            modifiedTime: route.modifiedTime || route.publishedTime,
-          }
+          publishedTime: route.publishedTime,
+          modifiedTime: route.modifiedTime || route.publishedTime,
+        }
         : {}),
     },
     twitter: {

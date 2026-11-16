@@ -132,7 +132,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ storyId: story.id, slug: story.slug }),
-      }).catch(() => {});
+      }).catch(() => { });
     } catch {
       // ignore
     }
@@ -286,7 +286,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(commentData),
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   const handleSendReport = (e: React.FormEvent) => {
@@ -307,7 +307,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(reportData),
-    }).catch(() => {});
+    }).catch(() => { });
 
     setReportSubmitted(true);
     setTimeout(() => {
@@ -325,8 +325,8 @@ export default function StoryReader({ story }: StoryReaderProps) {
     fontSize === "sm"
       ? "text-[15px] leading-[1.75]"
       : fontSize === "lg"
-      ? "text-[19px] leading-[1.85]"
-      : "text-[17px] leading-[1.8]";
+        ? "text-[19px] leading-[1.85]"
+        : "text-[17px] leading-[1.8]";
 
   const familyClass = fontFamily === "serif" ? "font-serif-reading" : "font-sans";
 
@@ -359,11 +359,10 @@ export default function StoryReader({ story }: StoryReaderProps) {
               <button
                 type="button"
                 onClick={handleToggleAudio}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
-                  isPlayingAudio
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${isPlayingAudio
                     ? "border-blue-500 text-blue-600 bg-blue-50"
                     : "border-[#dcd6cb] text-[#221f1d] hover:bg-neutral-100"
-                }`}
+                  }`}
                 title={isPlayingAudio ? (isAudioPaused ? "Resume audio narration" : "Pause audio narration") : "Listen to audio narration"}
               >
                 {isPlayingAudio ? (
@@ -421,11 +420,10 @@ export default function StoryReader({ story }: StoryReaderProps) {
             <button
               type="button"
               onClick={handleToggleBookmark}
-              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-                isBookmarked
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${isBookmarked
                   ? "text-blue-600"
                   : "text-[#78716c] hover:bg-black/5 hover:text-[#221f1d]"
-              }`}
+                }`}
               title={isBookmarked ? "Saved to reading list" : "Bookmark this story"}
             >
               {isBookmarked ? (
@@ -520,16 +518,14 @@ export default function StoryReader({ story }: StoryReaderProps) {
           <button
             type="button"
             onClick={handleLikeStory}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors cursor-pointer ${
-              isLiked
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-full border transition-colors cursor-pointer ${isLiked
                 ? "border-pink-300 bg-pink-50 text-pink-700 font-bold"
                 : "border-[#dcd6cb] bg-white text-[#52525b] hover:border-neutral-400"
-            }`}
+              }`}
           >
             <Heart
-              className={`w-3.5 h-3.5 ${
-                isLiked ? "fill-current text-pink-600 animate-pulse" : "text-neutral-500"
-              }`}
+              className={`w-3.5 h-3.5 ${isLiked ? "fill-current text-pink-600 animate-pulse" : "text-neutral-500"
+                }`}
             />
             <span>{likesCount.toLocaleString()} Likes</span>
           </button>
@@ -544,9 +540,8 @@ export default function StoryReader({ story }: StoryReaderProps) {
 
         {/* Featured Cover Image — aspect ratio adapts to portrait or landscape */}
         <div
-          className={`relative w-full rounded-2xl overflow-hidden mb-8 bg-[#eee8df] ${
-            coverOrientation === "portrait" ? "aspect-[4/5] max-w-sm mx-auto" : "aspect-video"
-          }`}
+          className={`relative w-full rounded-2xl overflow-hidden mb-8 bg-[#eee8df] ${coverOrientation === "portrait" ? "aspect-[4/5] max-w-sm mx-auto" : "aspect-video"
+            }`}
         >
           <Image
             src={story.coverImage}

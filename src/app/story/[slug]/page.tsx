@@ -25,7 +25,7 @@ export async function generateStaticParams() {
     if (dbStories && dbStories.length > 0) {
       return dbStories.map((s) => ({ slug: s.slug }));
     }
-  } catch {}
+  } catch { }
   return STORIES.map((story) => ({
     slug: story.slug,
   }));
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: StoryPageProps) {
   let story = null;
   try {
     story = await getStoryBySlugFromDb(slug);
-  } catch {}
+  } catch { }
 
   if (!story) {
     story = STORIES.find((s) => s.slug === slug) || null;
@@ -65,7 +65,7 @@ export default async function StoryDetailPage({ params }: StoryPageProps) {
 
   try {
     story = await getStoryBySlugFromDb(slug);
-  } catch {}
+  } catch { }
 
   if (!story) {
     story = STORIES.find((s) => s.slug === slug) || null;
@@ -81,7 +81,7 @@ export default async function StoryDetailPage({ params }: StoryPageProps) {
     if (paged.stories && paged.stories.length > 0) {
       allRelatedStories = paged.stories;
     }
-  } catch {}
+  } catch { }
 
   const url = canonicalUrl(`/story/${story.slug}`);
   const articleSchema = storyArticleJsonLd(story, url);

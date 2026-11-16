@@ -331,9 +331,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
               <ChevronDown
                 size={14}
-                className={`text-haven-text-muted transition-transform duration-200 hidden sm:block ${
-                  dropdownOpen ? 'rotate-180' : ''
-                }`}
+                className={`text-haven-text-muted transition-transform duration-200 hidden sm:block ${dropdownOpen ? 'rotate-180' : ''
+                  }`}
               />
             </button>
 
@@ -347,11 +346,10 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       {session.name}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        session.role === 'Admin'
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${session.role === 'Admin'
                           ? 'bg-amber-100 text-amber-800'
                           : 'bg-blue-100 text-blue-800'
-                      }`}
+                        }`}
                     >
                       {session.role}
                     </span>

@@ -34,7 +34,7 @@ export default function AdminSeriesPage() {
           setSeriesList(data.series);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch("/api/categories")
       .then((res) => res.json())
@@ -43,7 +43,7 @@ export default function AdminSeriesPage() {
           setCategories(data.categories);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const filteredSeries = seriesList.filter((s) => {
@@ -70,7 +70,7 @@ export default function AdminSeriesPage() {
       deleteSeries(deleteTarget.id);
       try {
         await fetch(`/api/series/${deleteTarget.id}`, { method: "DELETE" });
-      } catch {}
+      } catch { }
       setSeriesList(seriesList.filter((s) => s.id !== deleteTarget.id));
       setDeleteTarget(null);
     }
@@ -87,7 +87,7 @@ export default function AdminSeriesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updated),
       });
-    } catch {}
+    } catch { }
   };
 
   const columns: Column<Series>[] = [
@@ -157,17 +157,15 @@ export default function AdminSeriesPage() {
         <button
           type="button"
           onClick={() => handleToggleStatus(item)}
-          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer ${
-            item.status === "Completed"
+          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer ${item.status === "Completed"
               ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300"
               : "bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-300"
-          }`}
+            }`}
           title={`Click to switch to ${item.status === "Completed" ? "Ongoing" : "Completed"}`}
         >
           <span
-            className={`w-2 h-2 rounded-full ${
-              item.status === "Completed" ? "bg-emerald-600" : "bg-blue-600 animate-pulse"
-            }`}
+            className={`w-2 h-2 rounded-full ${item.status === "Completed" ? "bg-emerald-600" : "bg-blue-600 animate-pulse"
+              }`}
           />
           <span>{item.status}</span>
         </button>

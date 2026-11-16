@@ -28,7 +28,7 @@ export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
           setEnabled(false);
         }
       }
-    } catch {}
+    } catch { }
   }, [slotId]);
 
   if (!enabled) return null;
@@ -49,7 +49,7 @@ export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
         );
       }
     }
-  } catch {}
+  } catch { }
 
   // No demo placeholder ads displayed
   return null;

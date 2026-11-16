@@ -74,7 +74,7 @@ export const api = {
         const { getStoriesPaged } = await import("@/services/db/stories");
         const res = await getStoriesPaged({ page: 1, limit: 100 });
         if (res.stories && res.stories.length > 0) return res.stories;
-      } catch {}
+      } catch { }
     }
     return getStoredStories();
   },
@@ -85,7 +85,7 @@ export const api = {
         const { getSeriesListFromDb } = await import("@/services/db/series");
         const list = await getSeriesListFromDb();
         if (list && list.length > 0) return list;
-      } catch {}
+      } catch { }
     }
     return getStoredSeries();
   },
@@ -96,7 +96,7 @@ export const api = {
         const { getCategoriesFromDb } = await import("@/services/db/settings");
         const cats = await getCategoriesFromDb();
         if (cats && cats.length > 0) return cats;
-      } catch {}
+      } catch { }
     }
     return getStoredCategories();
   },
@@ -115,7 +115,7 @@ export const api = {
         const { getUsersFromDb } = await import("@/services/db/settings");
         const users = await getUsersFromDb();
         if (users && users.length > 0) return users;
-      } catch {}
+      } catch { }
     }
     return getStoredUsers();
   },
@@ -126,7 +126,7 @@ export const api = {
         const { getSettingsFromDb } = await import("@/services/db/settings");
         const s = await getSettingsFromDb();
         if (s) return s;
-      } catch {}
+      } catch { }
     }
     return getStoredSettings();
   },

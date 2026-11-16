@@ -91,8 +91,8 @@ export default function AdminReportsPage() {
             r.priority === "High"
               ? "error"
               : r.priority === "Medium"
-              ? "warning"
-              : "default"
+                ? "warning"
+                : "default"
           }
           size="sm"
         >
@@ -109,8 +109,8 @@ export default function AdminReportsPage() {
             r.status === "Resolved"
               ? "success"
               : r.status === "Open"
-              ? "error"
-              : "default"
+                ? "error"
+                : "default"
           }
           size="sm"
         >
