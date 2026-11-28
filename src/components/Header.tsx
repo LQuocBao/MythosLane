@@ -60,15 +60,6 @@ export default function Header() {
           >
             Drama
           </Link>
-          <Link
-            href="/about"
-            className={`transition-colors hover:text-[var(--accent)] ${pathname === "/about"
-                ? "text-[var(--accent)] font-semibold"
-                : "text-[var(--muted-text)]"
-              }`}
-          >
-            About
-          </Link>
         </nav>
       </div>
     </header>
