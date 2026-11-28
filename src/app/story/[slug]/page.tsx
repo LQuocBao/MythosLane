@@ -21,9 +21,17 @@ interface StoryPageProps {
 export async function generateStaticParams() {
   try {
     const { prisma } = await import("@/lib/prisma");
-    const dbStories = await prisma.story.findMany({ select: { slug: true } });
+    const dbStories = await prisma.story.findMany({
+      select: { slug: true },
+      orderBy: { createdAt: "desc" },
+      take: 15,
+    });
     if (dbStories && dbStories.length > 0) {
-      return dbStories.map((s) => ({ slug: s.slug }));
+      // Avoid filesystem path-length limits on very long slugs; remaining stories render on-demand via ISR (dynamicParams = true)
+      return dbStories
+        .filter((s) => s.slug.length <= 120)
+        .slice(0, 10)
+        .map((s) => ({ slug: s.slug }));
     }
   } catch { }
   return STORIES.map((story) => ({

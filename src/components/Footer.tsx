@@ -31,10 +31,17 @@ export default function Footer() {
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-medium"
         >
           <Link
+            href="/about"
+            className="hover:text-[var(--foreground)] transition-colors"
+          >
+            About Us
+          </Link>
+          <span>•</span>
+          <Link
             href="/terms"
             className="hover:text-[var(--foreground)] transition-colors"
           >
-            Term of Services
+            Terms of Service
           </Link>
           <span>•</span>
           <Link

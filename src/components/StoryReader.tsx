@@ -341,7 +341,7 @@ export default function StoryReader({ story }: StoryReaderProps) {
       )}
 
       {/* Top Bar with Feed Navigation & Integrated Reading Controls */}
-      <header className="sticky top-0 z-30 bg-[#fbf9f5]/95 backdrop-blur-xs border-b border-[#ece7de]">
+      <header className="sticky top-14 z-30 bg-[#fbf9f5]/95 backdrop-blur-xs border-b border-[#ece7de]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-13 flex items-center justify-between">
           {/* Left: Feed link */}
           <Link

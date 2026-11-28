@@ -27,12 +27,31 @@ export default async function SeriesIndexPage() {
     seriesList = SERIES;
   }
 
-  let allStories = STORIES;
+  let allStories: {
+    id: string;
+    slug: string;
+    title: string;
+    seriesId?: string | null;
+    seriesSlug?: string | null;
+    chapterNumber?: number | null;
+  }[] = STORIES;
   try {
-    const { getStoriesPaged } = await import("@/services/db/stories");
-    const paged = await getStoriesPaged({ page: 1, limit: 100 });
-    if (paged.stories && paged.stories.length > 0) {
-      allStories = paged.stories;
+    const { prisma } = await import("@/lib/prisma");
+    const dbStories = await prisma.story.findMany({
+      where: {
+        OR: [{ seriesId: { not: null } }, { seriesSlug: { not: null } }],
+      },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        seriesId: true,
+        seriesSlug: true,
+        chapterNumber: true,
+      },
+    });
+    if (dbStories && dbStories.length > 0) {
+      allStories = dbStories;
     }
   } catch { }
 

@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 export default function Header() {
   const pathname = usePathname();
 
-  // Hide public header on story reading pages and all admin portal routes
-  if (pathname?.startsWith("/story/") || pathname?.startsWith("/admin")) {
+  // Hide public header only on admin portal routes
+  if (pathname?.startsWith("/admin")) {
     return null;
   }
 
@@ -59,6 +59,15 @@ export default function Header() {
               }`}
           >
             Drama
+          </Link>
+          <Link
+            href="/about"
+            className={`transition-colors hover:text-[var(--accent)] ${pathname === "/about"
+                ? "text-[var(--accent)] font-semibold"
+                : "text-[var(--muted-text)]"
+              }`}
+          >
+            About
           </Link>
         </nav>
       </div>

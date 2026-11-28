@@ -72,20 +72,41 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
     notFound();
   }
 
-  // Find all stories from database or fallback to static data
-  let allStories = STORIES;
-  try {
-    const { getStoriesPaged } = await import("@/services/db/stories");
-    const paged = await getStoriesPaged({ page: 1, limit: 100 });
-    if (paged.stories && paged.stories.length > 0) {
-      allStories = paged.stories;
-    }
-  } catch { }
-
-  // Find all stories belonging to this series
-  const seriesStories = allStories.filter(
+  // Find all stories belonging to this series (lightweight query without heavy coverImage blobs)
+  let seriesStories: {
+    id: string;
+    slug: string;
+    title: string;
+    seriesId?: string | null;
+    seriesSlug?: string | null;
+    chapterNumber?: number | null;
+    publishedDate?: string | null;
+    excerpt?: string | null;
+  }[] = STORIES.filter(
     (s) => s.seriesSlug === series.slug || s.seriesId === series.id
   );
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const dbSeriesStories = await prisma.story.findMany({
+      where: {
+        OR: [{ seriesSlug: series.slug }, { seriesId: series.id }],
+      },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        seriesId: true,
+        seriesSlug: true,
+        chapterNumber: true,
+        publishedDate: true,
+        excerpt: true,
+      },
+      orderBy: { chapterNumber: "asc" },
+    });
+    if (dbSeriesStories && dbSeriesStories.length > 0) {
+      seriesStories = dbSeriesStories;
+    }
+  } catch { }
 
   const chapters =
     series.chapters && series.chapters.length > 0
@@ -219,7 +240,7 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
 
           <div className="space-y-3">
             {chapters.map((ch, idx) => {
-              const fullStory = allStories.find((s) => s.slug === ch.slug);
+              const fullStory = seriesStories.find((s) => s.slug === ch.slug);
               return (
                 <article
                   key={ch.id || idx}
