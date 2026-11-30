@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { getStoryById, saveStory, getStoredStories, getStoredCategories } from "@/lib/store";
 import { Story } from "@/types/story";
 import { AdminCategory } from "@/types/admin";
-import { compressImage } from "@/lib/imageCompressor";
+import { compressImage, uploadCompressedImage } from "@/lib/imageCompressor";
 import {
   ArrowLeft,
   Save,
@@ -256,12 +256,15 @@ function StoryFormContent() {
         setImageOrientation(detectedOrientation);
 
         const compressed = await compressImage(file);
-        setFeaturedImageUrl(compressed);
 
         // Calculate compressed size
         const base64 = compressed.substring(compressed.indexOf(",") + 1);
         const bytes = Math.round((base64.length * 3) / 4);
         setCompressedSizeKB(Math.round(bytes / 1024));
+
+        // Upload compressed image to server disk (/uploads/...) when available
+        const uploadedUrl = await uploadCompressedImage(compressed, "story");
+        setFeaturedImageUrl(uploadedUrl);
       } catch (err) {
         console.error("Image compression error:", err);
       }
@@ -290,10 +293,11 @@ function StoryFormContent() {
       return;
     }
 
-    // Ensure cover image is lightweight
+    // Ensure cover image is lightweight and stored as a file URL when supported
     let finalCoverImage = featuredImageUrl;
     if (featuredImageUrl.startsWith("data:image")) {
-      finalCoverImage = await compressImage(featuredImageUrl);
+      const compressed = await compressImage(featuredImageUrl);
+      finalCoverImage = await uploadCompressedImage(compressed, "story");
     }
 
     const paragraphs = extractParagraphs(contentHtml);

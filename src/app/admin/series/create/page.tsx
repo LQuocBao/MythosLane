@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { getStoredStories, getStoredSeries, getSeriesById, saveSeries, getStoredCategories } from "@/lib/store";
 import { Series, Story } from "@/types/story";
 import { AdminCategory } from "@/types/admin";
-import { compressImage } from "@/lib/imageCompressor";
+import { compressImage, uploadCompressedImage } from "@/lib/imageCompressor";
 import {
   ArrowLeft,
   Save,
@@ -134,7 +134,8 @@ function SeriesFormContent() {
     if (file) {
       try {
         const compressed = await compressImage(file);
-        setCoverImage(compressed);
+        const uploadedUrl = await uploadCompressedImage(compressed, "series");
+        setCoverImage(uploadedUrl);
       } catch (err) {
         console.error("Series cover compression error:", err);
       }
@@ -163,7 +164,8 @@ function SeriesFormContent() {
 
     let finalCoverImage = coverImage;
     if (coverImage.startsWith("data:image")) {
-      finalCoverImage = await compressImage(coverImage);
+      const compressed = await compressImage(coverImage);
+      finalCoverImage = await uploadCompressedImage(compressed, "series");
     }
 
     const catObj = categories.find((c) => c.slug === categorySlug);

@@ -102,3 +102,33 @@ export async function compressImage(
     }
   });
 }
+
+/**
+ * Uploads a compressed Base64 image data URL to /api/upload (disk storage on VPS)
+ * and returns the lightweight public path (e.g. "/uploads/story-123.webp").
+ * Falls back to the original data URL if running on a read-only serverless filesystem.
+ */
+export async function uploadCompressedImage(
+  dataUrl: string,
+  prefix = "img"
+): Promise<string> {
+  if (!dataUrl || !dataUrl.startsWith("data:image")) {
+    return dataUrl;
+  }
+
+  try {
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dataUrl, prefix }),
+    });
+    const data = await res.json();
+    if (data?.success && typeof data.url === "string") {
+      return data.url;
+    }
+  } catch (err) {
+    console.warn("Image upload failed, falling back to compressed data URL:", err);
+  }
+
+  return dataUrl;
+}
