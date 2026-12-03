@@ -45,6 +45,9 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl reload nginx
 
+SSH_PORT=$(sshd -T 2>/dev/null | awk '/^port / {print $2; exit}')
+SSH_PORT=${SSH_PORT:-22}
+ufw allow "${SSH_PORT}/tcp"
 ufw allow OpenSSH
 ufw allow 'Nginx Full'
 ufw --force enable
