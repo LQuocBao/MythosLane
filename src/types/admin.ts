@@ -55,6 +55,8 @@ export interface AdminSession {
   name: string;
   role: "Admin" | "Editor";
   loggedIn: boolean;
+  expiresAt?: number;
+  rememberMe?: boolean;
 }
 
 export interface SiteSettings {

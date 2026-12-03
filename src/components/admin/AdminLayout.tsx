@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
-import { getAdminSession } from '@/lib/store';
+import { getAdminSession, clearAdminSession } from '@/lib/store';
 import { ToastContainer } from '@/components/ui/Toast';
 
 export interface AdminLayoutProps {
@@ -42,14 +42,40 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   useEffect(() => {
     if (pathname === '/admin/login') return;
 
-    const session = getAdminSession();
-    if (!session || !session.loggedIn) {
-      setIsAuthenticated(false);
-      router.push('/admin/login');
-    } else {
+    const checkSession = () => {
+      const session = getAdminSession();
+      if (!session || !session.loggedIn) {
+        clearAdminSession();
+        setIsAuthenticated(false);
+        router.push('/admin/login?expired=1');
+        return null;
+      }
       setIsAuthenticated(true);
-    }
+      return session;
+    };
+
+    const currentSession = checkSession();
     setLoading(false);
+
+    if (!currentSession?.expiresAt) return;
+
+    // Auto-logout immediately when the 4-hour session expires (even if tab stays open idle)
+    const remainingMs = Math.max(0, currentSession.expiresAt - Date.now());
+    const timeoutId = window.setTimeout(() => {
+      clearAdminSession();
+      setIsAuthenticated(false);
+      router.push('/admin/login?expired=1');
+    }, remainingMs);
+
+    // Also re-check every 30s in case laptop slept and clock jumped forward
+    const intervalId = window.setInterval(() => {
+      checkSession();
+    }, 30_000);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
   }, [pathname, router]);
 
   if (loading || !isAuthenticated) {

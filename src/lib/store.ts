@@ -425,27 +425,75 @@ export function toggleStoryBookmark(slug: string): boolean {
 }
 
 // ================= ADMIN SESSION =================
+export const ADMIN_SESSION_DURATION_MS = 4 * 60 * 60 * 1000; // 4 hours
+
+const EMPTY_ADMIN_SESSION: AdminSession = {
+  id: "",
+  email: "",
+  name: "",
+  role: "Editor",
+  loggedIn: false,
+};
+
 export function getAdminSession(): AdminSession {
-  return safeGetItem<AdminSession>(STORAGE_KEYS.ADMIN_SESSION, {
-    id: "",
-    email: "",
-    name: "",
-    role: "Editor",
-    loggedIn: false,
-  });
+  if (typeof window === "undefined") return EMPTY_ADMIN_SESSION;
+
+  try {
+    const rawSession =
+      window.sessionStorage.getItem(STORAGE_KEYS.ADMIN_SESSION) ||
+      window.localStorage.getItem(STORAGE_KEYS.ADMIN_SESSION);
+
+    if (!rawSession) return EMPTY_ADMIN_SESSION;
+
+    const parsed = JSON.parse(rawSession) as AdminSession;
+    if (!parsed || !parsed.loggedIn) return EMPTY_ADMIN_SESSION;
+
+    // Enforce strict 4-hour expiration (also invalidates legacy sessions without expiresAt)
+    if (!parsed.expiresAt || Date.now() >= parsed.expiresAt) {
+      clearAdminSession();
+      return EMPTY_ADMIN_SESSION;
+    }
+
+    return parsed;
+  } catch {
+    return EMPTY_ADMIN_SESSION;
+  }
 }
 
-export function setAdminSession(session: AdminSession): void {
-  safeSetItem(STORAGE_KEYS.ADMIN_SESSION, session);
+export function setAdminSession(
+  session: AdminSession,
+  rememberMe = true
+): void {
+  if (typeof window === "undefined") return;
+
+  const sessionWithExpiry: AdminSession = {
+    ...session,
+    loggedIn: true,
+    rememberMe,
+    expiresAt: Date.now() + ADMIN_SESSION_DURATION_MS,
+  };
+
+  try {
+    const serialized = JSON.stringify(sessionWithExpiry);
+    if (rememberMe) {
+      window.localStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, serialized);
+      window.sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+    } else {
+      window.sessionStorage.setItem(STORAGE_KEYS.ADMIN_SESSION, serialized);
+      window.localStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function clearAdminSession(): void {
-  safeSetItem(STORAGE_KEYS.ADMIN_SESSION, {
-    id: "",
-    email: "",
-    name: "",
-    role: "Editor",
-    loggedIn: false,
-  });
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+    window.sessionStorage.removeItem(STORAGE_KEYS.ADMIN_SESSION);
+  } catch {
+    // ignore storage errors
+  }
 }
 

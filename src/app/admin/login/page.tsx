@@ -12,9 +12,20 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('expired') === '1') {
+        setSessionExpired(true);
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,13 +42,16 @@ export default function AdminLoginPage() {
       const data = await res.json();
 
       if (res.ok && data.success && data.user) {
-        setAdminSession({
-          id: data.user.id,
-          email: data.user.email,
-          name: data.user.name,
-          role: data.user.role as AdminSession['role'],
-          loggedIn: true,
-        });
+        setAdminSession(
+          {
+            id: data.user.id,
+            email: data.user.email,
+            name: data.user.name,
+            role: data.user.role as AdminSession['role'],
+            loggedIn: true,
+          },
+          keepSignedIn
+        );
         router.push('/admin/dashboard');
         return;
       } else {
@@ -73,6 +87,13 @@ export default function AdminLoginPage() {
 
         {/* Login Card */}
         <div className="bg-haven-surface text-haven-text border border-haven-border rounded-haven-xl p-6 sm:p-7 shadow-haven-lg space-y-5">
+          {sessionExpired && !error && (
+            <div className="p-3 bg-amber-50 border border-amber-200 rounded-haven-md flex items-center gap-2 text-xs text-amber-800 font-medium animate-fadeIn">
+              <AlertCircle size={16} className="text-amber-600 shrink-0" />
+              <span>Your 4-hour session has expired. Please sign in again.</span>
+            </div>
+          )}
+
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-haven-md flex items-center gap-2 text-xs text-red-800 font-medium animate-fadeIn">
               <AlertCircle size={16} className="text-red-600 shrink-0" />
@@ -116,10 +137,11 @@ export default function AdminLoginPage() {
               <label className="flex items-center gap-2 text-haven-text-muted cursor-pointer">
                 <input
                   type="checkbox"
-                  defaultChecked
+                  checked={keepSignedIn}
+                  onChange={(e) => setKeepSignedIn(e.target.checked)}
                   className="w-3.5 h-3.5 accent-haven-accent rounded cursor-pointer"
                 />
-                <span>Keep me signed in</span>
+                <span>Keep me signed in (4 hours)</span>
               </label>
               <span className="text-haven-accent hover:underline cursor-pointer">
                 Forgot password?
