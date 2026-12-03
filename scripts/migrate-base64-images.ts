@@ -7,10 +7,22 @@
  *
  * Safe to re-run (idempotent): skips records that already store URL paths.
  */
-import "dotenv/config";
+import { existsSync, readFileSync } from "fs";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
+
+// Load .env manually without requiring external dotenv package
+const envPath = path.join(process.cwd(), ".env");
+if (existsSync(envPath)) {
+  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) {
+      process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    }
+  }
+}
+
 import { prisma } from "../src/lib/prisma";
 
 const UPLOAD_DIR =
