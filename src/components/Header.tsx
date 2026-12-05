@@ -43,15 +43,6 @@ export default function Header() {
             Home
           </Link>
           <Link
-            href="/series"
-            className={`transition-colors hover:text-[var(--accent)] ${pathname.startsWith("/series")
-                ? "text-[var(--accent)] font-semibold"
-                : "text-[var(--muted-text)]"
-              }`}
-          >
-            Series
-          </Link>
-          <Link
             href="/category/drama"
             className={`transition-colors hover:text-[var(--accent)] ${pathname.includes("/category/drama")
                 ? "text-[var(--accent)] font-semibold"
