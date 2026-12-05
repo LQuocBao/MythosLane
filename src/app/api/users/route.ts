@@ -40,11 +40,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (body.role && body.role !== "Editor") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Access Denied: New staff accounts can only be created with the Editor role.",
+        },
+        { status: 403 }
+      );
+    }
+
     const newUser = await createUserInDb({
       name: body.name.trim(),
       email: body.email.trim().toLowerCase(),
       password: body.password || "password123",
-      role: body.role || "Editor",
+      role: "Editor",
     });
 
     return NextResponse.json({ success: true, user: newUser }, { status: 201 });
@@ -85,7 +95,16 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (body.role) {
-      await updateUserRoleInDb(body.id, body.role);
+      if (body.role !== "Editor") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Access Denied: Staff role cannot be elevated to Admin.",
+          },
+          { status: 403 }
+        );
+      }
+      await updateUserRoleInDb(body.id, "Editor");
     }
 
     return NextResponse.json({ success: true });

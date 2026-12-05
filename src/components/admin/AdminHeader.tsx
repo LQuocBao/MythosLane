@@ -129,7 +129,8 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
         {/* Right User Bar */}
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Notifications Popover */}
+          {/* Notifications Popover (Admin only) */}
+          {session.role === 'Admin' && (
           <div className="relative" ref={notifRef}>
             <button
               type="button"
@@ -291,6 +292,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
               </div>
             )}
           </div>
+          )}
 
           <div className="h-6 w-[1px] bg-haven-border hidden sm:block" />
 
@@ -360,7 +362,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                   <p className="text-[10px] text-haven-text-muted/80 mt-1 italic">
                     {session.role === 'Admin'
                       ? '• Full admin privileges & staff creation'
-                      : '• Full content privileges (staff creation restricted)'}
+                      : '• Content management only (under Admin supervision)'}
                   </p>
                 </div>
 

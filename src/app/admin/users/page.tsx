@@ -218,6 +218,7 @@ export default function AdminUsersPage() {
     e.preventDefault();
     setCreateError(null);
 
+    setNewRole("Editor");
     if (!isAdmin) {
       setCreateError("Only Administrators (Admin) have permission to create new staff accounts.");
       return;
@@ -246,7 +247,7 @@ export default function AdminUsersPage() {
           name: newName.trim(),
           email: newEmail.trim().toLowerCase(),
           password: newPassword,
-          role: newRole,
+          role: "Editor",
           requesterRole: session.role,
         }),
       });
@@ -262,7 +263,7 @@ export default function AdminUsersPage() {
         id: data.user?.id,
         name: newName.trim(),
         email: newEmail.trim().toLowerCase(),
-        role: newRole,
+        role: "Editor",
         status: "Active",
       });
 
@@ -325,38 +326,20 @@ export default function AdminUsersPage() {
       header: "System Role",
       render: (user) => {
         const isCurrentUser = user.email === session.email;
-        if (!isAdmin || isCurrentUser) {
-          return (
-            <span className="font-semibold text-xs text-haven-primary flex items-center gap-1.5">
-              {user.role === "Admin" ? (
-                <ShieldCheck size={15} className="text-haven-accent" />
-              ) : (
-                <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
-              )}
-              <span>{user.role}</span>
-              {isCurrentUser && (
-                <span className="text-[10px] text-haven-text-muted italic ml-1">
-                  (You)
-                </span>
-              )}
-            </span>
-          );
-        }
-
         return (
-          <div className="flex items-center gap-2">
-            <select
-              value={user.role === "Admin" ? "Admin" : "Editor"}
-              onChange={(e) =>
-                handleRoleChange(user, e.target.value as AdminUser["role"])
-              }
-              className="bg-haven-muted/90 hover:bg-haven-muted border border-haven-border hover:border-haven-accent text-haven-primary font-semibold text-xs rounded-haven-md px-2.5 py-1 transition cursor-pointer focus:outline-none focus:ring-1 focus:ring-haven-accent"
-              title={`Change role for ${user.name}`}
-            >
-              <option value="Admin">Admin</option>
-              <option value="Editor">Editor</option>
-            </select>
-          </div>
+          <span className="font-semibold text-xs text-haven-primary flex items-center gap-1.5">
+            {user.role === "Admin" ? (
+              <ShieldCheck size={15} className="text-haven-accent" />
+            ) : (
+              <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
+            )}
+            <span>{user.role}</span>
+            {isCurrentUser && (
+              <span className="text-[10px] text-haven-text-muted italic ml-1">
+                (You)
+              </span>
+            )}
+          </span>
         );
       },
     },
@@ -468,25 +451,27 @@ export default function AdminUsersPage() {
                     <KeyRound size={15} />
                   </button>
 
-                  {/* Status toggle (Suspend / Reactivate) */}
-                  <button
-                    onClick={() => setStatusTarget(user)}
-                    className={`p-1.5 rounded-haven-sm transition-haven cursor-pointer ${user.status === "Active"
-                        ? "text-red-500 hover:text-red-700 hover:bg-red-50"
-                        : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
-                      }`}
-                    title={
-                      user.status === "Active"
-                        ? "Suspend staff account"
-                        : "Reactivate staff account"
-                    }
-                  >
-                    {user.status === "Active" ? (
-                      <UserX size={15} />
-                    ) : (
-                      <UserCheck size={15} />
-                    )}
-                  </button>
+                  {/* Status toggle (Suspend / Reactivate) - cannot suspend own Admin account */}
+                  {user.email !== session.email && (
+                    <button
+                      onClick={() => setStatusTarget(user)}
+                      className={`p-1.5 rounded-haven-sm transition-haven cursor-pointer ${user.status === "Active"
+                          ? "text-red-500 hover:text-red-700 hover:bg-red-50"
+                          : "text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
+                        }`}
+                      title={
+                        user.status === "Active"
+                          ? "Suspend staff account"
+                          : "Reactivate staff account"
+                      }
+                    >
+                      {user.status === "Active" ? (
+                        <UserX size={15} />
+                      ) : (
+                        <UserCheck size={15} />
+                      )}
+                    </button>
+                  )}
                 </div>
               )
               : undefined
@@ -613,22 +598,17 @@ export default function AdminUsersPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-haven-primary mb-1.5">
-                    Assign System Role
+                    Assigned System Role
                   </label>
-                  <select
-                    value={newRole}
-                    onChange={(e) =>
-                      setNewRole(e.target.value as AdminUser["role"])
-                    }
-                    className="w-full bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
-                  >
-                    <option value="Editor">
-                      Editor (Staff Member - Full content & moderation access)
-                    </option>
-                    <option value="Admin">
-                      Admin (Super Administrator - Full access & staff creation)
-                    </option>
-                  </select>
+                  <div className="w-full bg-haven-muted/70 border border-haven-border rounded-haven-md px-3 py-2.5 text-xs text-haven-primary font-semibold flex items-center justify-between">
+                    <span className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
+                      <span>Editor — Content Management Only</span>
+                    </span>
+                    <span className="text-[10px] text-haven-text-muted font-normal">
+                      Managed by Admin
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-haven-border">

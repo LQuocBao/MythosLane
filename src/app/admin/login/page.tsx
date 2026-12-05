@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
           },
           keepSignedIn
         );
-        router.push('/admin/dashboard');
+        router.push(data.user.role === 'Admin' ? '/admin/dashboard' : '/admin/stories');
         return;
       } else {
         throw new Error(data.error || 'Invalid email address or password.');

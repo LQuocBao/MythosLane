@@ -13,6 +13,19 @@ export interface AdminLayoutProps {
   subtitle?: string;
 }
 
+const EDITOR_ALLOWED_PREFIXES = [
+  '/admin/stories',
+  '/admin/series',
+  '/admin/categories',
+];
+
+function isRouteAllowedForRole(pathname: string, role: string): boolean {
+  if (role === 'Admin') return true;
+  return EDITOR_ALLOWED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
 export const AdminLayout: React.FC<AdminLayoutProps> = ({
   children,
   title,
@@ -48,6 +61,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         clearAdminSession();
         setIsAuthenticated(false);
         router.push('/admin/login?expired=1');
+        return null;
+      }
+      if (!isRouteAllowedForRole(pathname, session.role)) {
+        setIsAuthenticated(false);
+        router.replace('/admin/stories');
         return null;
       }
       setIsAuthenticated(true);

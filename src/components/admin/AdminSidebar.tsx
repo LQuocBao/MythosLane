@@ -1,13 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   BookOpen,
   Layers,
-  FileText,
   Tag,
   Users,
   MessageSquare,
@@ -19,23 +18,31 @@ import {
   Sparkles
 } from 'lucide-react';
 import clsx from 'clsx';
-import { clearAdminSession } from '@/lib/store';
+import { clearAdminSession, getAdminSession } from '@/lib/store';
 
 export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> = ({
   isOpen = true,
   onClose,
 }) => {
   const pathname = usePathname();
+  const [isAdmin, setIsAdmin] = useState(true);
 
-  const navSections = [
+  useEffect(() => {
+    const session = getAdminSession();
+    setIsAdmin(session.role === 'Admin');
+  }, []);
+
+  const allNavSections = [
     {
       title: 'Overview',
+      adminOnly: true,
       items: [
         { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       ],
     },
     {
       title: 'Content',
+      adminOnly: false,
       items: [
         { href: '/admin/stories', label: 'Stories & Chapters', icon: BookOpen },
         { href: '/admin/series', label: 'Series', icon: Layers },
@@ -44,6 +51,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
     },
     {
       title: 'Moderation',
+      adminOnly: true,
       items: [
         { href: '/admin/comments', label: 'Comments', icon: MessageSquare },
         { href: '/admin/reports', label: 'Reports', icon: AlertTriangle },
@@ -52,17 +60,21 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
     },
     {
       title: 'Monetisation',
+      adminOnly: true,
       items: [
         { href: '/admin/ads', label: 'Ads Management', icon: Megaphone },
       ],
     },
     {
       title: 'System',
+      adminOnly: true,
       items: [
         { href: '/admin/settings', label: 'Site Settings', icon: Settings },
       ],
     },
   ];
+
+  const navSections = allNavSections.filter((section) => isAdmin || !section.adminOnly);
 
   return (
     <aside
@@ -73,7 +85,7 @@ export const AdminSidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> 
     >
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center justify-between border-b border-white/10 shrink-0">
-        <Link href="/admin/dashboard" className="flex items-center gap-2.5 group">
+        <Link href={isAdmin ? '/admin/dashboard' : '/admin/stories'} className="flex items-center gap-2.5 group">
           <div className="w-8 h-8 rounded-lg bg-[#221f1d] text-[#e2b755] border border-[#e2b755]/30 flex items-center justify-center font-extrabold text-xs tracking-wider uppercase transition-transform group-hover:scale-105 shadow-xs shrink-0">
             ML
           </div>
