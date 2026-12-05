@@ -424,7 +424,15 @@ export default function AdminUsersPage() {
           {isAdmin && (
             <Button
               size="sm"
-              onClick={() => setIsCreateOpen(true)}
+              onClick={() => {
+                setNewName("");
+                setNewEmail("");
+                setNewPassword("");
+                setShowNewUserPassword(false);
+                setCreateError(null);
+                setCreateSuccess(false);
+                setIsCreateOpen(true);
+              }}
               className="shadow-haven-sm shrink-0 cursor-pointer"
             >
               <UserPlus size={15} />
@@ -548,11 +556,13 @@ export default function AdminUsersPage() {
               )}
 
               {/* Form */}
-              <form onSubmit={handleCreateUser} className="space-y-4">
+              <form onSubmit={handleCreateUser} autoComplete="off" className="space-y-4">
                 <div>
                   <Input
                     label="Staff Full Name"
+                    name="staff-create-name"
                     type="text"
+                    autoComplete="off"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
@@ -564,7 +574,9 @@ export default function AdminUsersPage() {
                 <div>
                   <Input
                     label="Email Address"
+                    name="staff-create-email"
                     type="email"
+                    autoComplete="off"
                     required
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
@@ -576,7 +588,9 @@ export default function AdminUsersPage() {
                 <div>
                   <Input
                     label="Initial Password (Minimum 6 characters)"
+                    name="staff-create-password"
                     type={showNewUserPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
