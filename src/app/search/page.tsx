@@ -1,12 +1,13 @@
 import { Suspense } from "react";
-import { STORIES } from "@/data/stories";
+import { getStoriesPaged } from "@/services/db/stories";
 import StoryFeed from "@/components/StoryFeed";
 import { buildMetadata } from "@/services/seo";
 
 export const metadata = buildMetadata({
   path: "/search",
-  title: "Search Stories & Outback Tales",
-  description: "Search across hundreds of captivating Australian stories, dramas, and viral novel tales.",
+  title: "Search Stories & Tales",
+  description:
+    "Search across our library of captivating dramas, family stories, and heartfelt fiction.",
 });
 
 interface SearchPageProps {
@@ -17,7 +18,22 @@ interface SearchPageProps {
 
 async function SearchResults({ searchParams }: SearchPageProps) {
   const { q } = await searchParams;
-  const initialQuery = q || "";
+  const initialQuery = q?.trim() || "";
+
+  let initialStories: Awaited<ReturnType<typeof getStoriesPaged>>["stories"] = [];
+  let hasMore = false;
+  try {
+    const result = await getStoriesPaged({
+      page: 1,
+      limit: 12,
+      search: initialQuery || undefined,
+    });
+    initialStories = result.stories;
+    hasMore = result.hasMore;
+  } catch {
+    initialStories = [];
+    hasMore = false;
+  }
 
   return (
     <div className="w-full max-w-xl mx-auto px-3 sm:px-4 py-4 sm:py-6">
@@ -32,14 +48,7 @@ async function SearchResults({ searchParams }: SearchPageProps) {
         </p>
       </div>
 
-      <StoryFeed
-        initialStories={STORIES.filter(
-          (s) =>
-            !initialQuery.trim() ||
-            s.title.toLowerCase().includes(initialQuery.toLowerCase()) ||
-            s.excerpt.toLowerCase().includes(initialQuery.toLowerCase())
-        )}
-      />
+      <StoryFeed initialStories={initialStories} initialHasMore={hasMore} />
     </div>
   );
 }

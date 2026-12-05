@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { STORIES, CATEGORIES } from "@/data/stories";
 import StoryFeed from "@/components/StoryFeed";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { prisma } from "@/lib/prisma";
 import { getStoriesPaged } from "@/services/db/stories";
+import type { Story } from "@/types/story";
 
 export const revalidate = 3600; // Save Vercel ISR quota
 
@@ -23,9 +23,7 @@ export async function generateStaticParams() {
         .map((cat) => ({ slug: cat.slug }));
     }
   } catch {}
-  return CATEGORIES.filter((c) => c.slug !== "all").map((cat) => ({
-    slug: cat.slug,
-  }));
+  return [];
 }
 
 export async function generateMetadata({ params }: CategoryPageProps) {
@@ -36,10 +34,6 @@ export async function generateMetadata({ params }: CategoryPageProps) {
     const dbCat = await prisma.category.findUnique({ where: { slug } });
     if (dbCat) category = { name: dbCat.name, slug: dbCat.slug };
   } catch {}
-
-  if (!category) {
-    category = CATEGORIES.find((c) => c.slug === slug) || null;
-  }
 
   if (!category) {
     return {
@@ -66,14 +60,10 @@ export default async function CategoryArchivePage({
   } catch {}
 
   if (!category) {
-    category = CATEGORIES.find((c) => c.slug === slug) || null;
-  }
-
-  if (!category) {
     notFound();
   }
 
-  let initialStories = [];
+  let initialStories: Story[] = [];
   let hasMore = false;
 
   try {
@@ -81,8 +71,8 @@ export default async function CategoryArchivePage({
     initialStories = res.stories;
     hasMore = res.hasMore;
   } catch {
-    initialStories = STORIES.filter((s) => s.categorySlug === category.slug);
-    hasMore = initialStories.length > 5;
+    initialStories = [];
+    hasMore = false;
   }
 
   const breadcrumbSchema = breadcrumbListJsonLd([

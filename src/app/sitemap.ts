@@ -1,20 +1,13 @@
 import type { MetadataRoute } from "next";
-import { STORIES, CATEGORIES } from "@/data/stories";
-import { SERIES } from "@/data/series";
 import { canonicalUrl } from "@/services/seo";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const currentDate = new Date();
-  let activeCategories: { name: string; slug: string }[] = CATEGORIES;
-  let activeSeries: { slug: string; updatedAt?: Date }[] = SERIES.map((s) => ({
-    slug: s.slug,
-  }));
-  let activeStories: { slug: string; lastMod: Date }[] = STORIES.map((s) => ({
-    slug: s.slug,
-    lastMod: new Date(s.publishedIso),
-  }));
+  let activeCategories: { name: string; slug: string }[] = [];
+  let activeSeries: { slug: string; updatedAt?: Date }[] = [];
+  let activeStories: { slug: string; lastMod: Date }[] = [];
 
   try {
     const { prisma } = await import("@/lib/prisma");
@@ -47,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   } catch {
-    // Fallback to static data when DB is unavailable
+    // Return minimal static routes if DB is unreachable
   }
 
   // Root and primary pages
@@ -58,12 +51,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1.0,
     },
-    {
-      url: canonicalUrl("/series"),
-      lastModified: currentDate,
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
+    ...(activeSeries.length > 0
+      ? [
+          {
+            url: canonicalUrl("/series"),
+            lastModified: currentDate,
+            changeFrequency: "daily" as const,
+            priority: 0.9,
+          },
+        ]
+      : []),
     {
       url: canonicalUrl("/search"),
       lastModified: currentDate,
@@ -100,7 +97,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
-  // Series pages
+  // Series pages (only real DB series)
   const seriesRoutes: MetadataRoute.Sitemap = activeSeries.map((s) => ({
     url: canonicalUrl(`/series/${s.slug}`),
     lastModified: s.updatedAt || currentDate,
@@ -108,7 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  // Story detail pages (all stories from DB)
+  // Story detail pages (only real DB stories)
   const storyRoutes: MetadataRoute.Sitemap = activeStories.map((story) => ({
     url: canonicalUrl(`/story/${story.slug}`),
     lastModified: story.lastMod,

@@ -1,8 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { getSeriesListFromDb } from "@/services/db/series";
-import { SERIES } from "@/data/series";
-import { STORIES } from "@/data/stories";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { BookOpen, Layers, Clock, ArrowRight } from "lucide-react";
@@ -17,14 +15,11 @@ export const metadata = buildMetadata({
 });
 
 export default async function SeriesIndexPage() {
-  let seriesList = [];
+  let seriesList: Awaited<ReturnType<typeof getSeriesListFromDb>> = [];
   try {
     seriesList = await getSeriesListFromDb();
   } catch {
-    seriesList = SERIES;
-  }
-  if (!seriesList || seriesList.length === 0) {
-    seriesList = SERIES;
+    seriesList = [];
   }
 
   let allStories: {
@@ -34,7 +29,7 @@ export default async function SeriesIndexPage() {
     seriesId?: string | null;
     seriesSlug?: string | null;
     chapterNumber?: number | null;
-  }[] = STORIES;
+  }[] = [];
   try {
     const { prisma } = await import("@/lib/prisma");
     const dbStories = await prisma.story.findMany({
@@ -98,6 +93,27 @@ export default async function SeriesIndexPage() {
         </div>
 
         {/* Series List */}
+        {seriesList.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-[#e2ddd5] p-10 text-center space-y-3">
+            <BookOpen className="w-8 h-8 text-[#78716c] mx-auto opacity-60" />
+            <h2 className="text-base font-bold text-[#18181b]">
+              No Series Published Yet
+            </h2>
+            <p className="text-xs text-[#52525b] max-w-sm mx-auto">
+              New multi-chapter story collections will appear here once published.
+              In the meantime, explore our latest standalone stories.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#221f1d] text-white text-xs font-bold hover:opacity-90 transition-opacity"
+              >
+                <span>Browse Latest Stories</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        ) : (
         <div className="space-y-8">
           {seriesList.map((series) => {
             const seriesStories = allStories.filter(
@@ -220,6 +236,7 @@ export default async function SeriesIndexPage() {
             );
           })}
         </div>
+        )}
       </div>
     </>
   );

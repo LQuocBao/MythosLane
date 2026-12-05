@@ -2,8 +2,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { getSeriesBySlugFromDb } from "@/services/db/series";
-import { SERIES } from "@/data/series";
-import { STORIES } from "@/data/stories";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
 import { breadcrumbListJsonLd } from "@/services/seo/structured-data";
 import { BookOpen, Layers, Clock, ArrowRight, ArrowLeft } from "lucide-react";
@@ -25,9 +23,7 @@ export async function generateStaticParams() {
       return dbSeries.map((s) => ({ slug: s.slug }));
     }
   } catch { }
-  return SERIES.map((s) => ({
-    slug: s.slug,
-  }));
+  return [];
 }
 
 export async function generateMetadata({ params }: SeriesPageProps) {
@@ -36,10 +32,7 @@ export async function generateMetadata({ params }: SeriesPageProps) {
   try {
     series = await getSeriesBySlugFromDb(slug);
   } catch {
-    // fallback
-  }
-  if (!series) {
-    series = SERIES.find((s) => s.slug === slug) || null;
+    // ignore
   }
 
   if (!series) {
@@ -62,10 +55,7 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
   try {
     series = await getSeriesBySlugFromDb(slug);
   } catch {
-    // fallback
-  }
-  if (!series) {
-    series = SERIES.find((s) => s.slug === slug) || null;
+    // ignore
   }
 
   if (!series) {
@@ -82,9 +72,7 @@ export default async function SeriesDetailPage({ params }: SeriesPageProps) {
     chapterNumber?: number | null;
     publishedDate?: string | null;
     excerpt?: string | null;
-  }[] = STORIES.filter(
-    (s) => s.seriesSlug === series.slug || s.seriesId === series.id
-  );
+  }[] = [];
   try {
     const { prisma } = await import("@/lib/prisma");
     const dbSeriesStories = await prisma.story.findMany({

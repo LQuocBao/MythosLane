@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { STORIES } from "@/data/stories";
 import { getStoryBySlugFromDb, getStoriesPaged } from "@/services/db/stories";
+import type { Story } from "@/types/story";
 import StoryReader from "@/components/StoryReader";
 import RelatedStories from "@/components/RelatedStories";
 import { buildMetadata, canonicalUrl } from "@/services/seo";
@@ -34,9 +34,7 @@ export async function generateStaticParams() {
         .map((s) => ({ slug: s.slug }));
     }
   } catch { }
-  return STORIES.map((story) => ({
-    slug: story.slug,
-  }));
+  return [];
 }
 
 export async function generateMetadata({ params }: StoryPageProps) {
@@ -45,10 +43,6 @@ export async function generateMetadata({ params }: StoryPageProps) {
   try {
     story = await getStoryBySlugFromDb(slug);
   } catch { }
-
-  if (!story) {
-    story = STORIES.find((s) => s.slug === slug) || null;
-  }
 
   if (!story) {
     return {
@@ -76,14 +70,10 @@ export default async function StoryDetailPage({ params }: StoryPageProps) {
   } catch { }
 
   if (!story) {
-    story = STORIES.find((s) => s.slug === slug) || null;
-  }
-
-  if (!story) {
     notFound();
   }
 
-  let allRelatedStories = STORIES;
+  let allRelatedStories: Story[] = [];
   try {
     const paged = await getStoriesPaged({ page: 1, limit: 10 });
     if (paged.stories && paged.stories.length > 0) {

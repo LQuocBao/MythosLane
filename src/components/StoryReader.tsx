@@ -21,7 +21,6 @@ import {
   Type,
   Layers,
 } from "lucide-react";
-import { STORIES } from "@/data/stories";
 import type { Story } from "@/types/story";
 import { DemoAdSlot } from "@/components/ads/DemoAdSlot";
 import { FloatingStickyAd } from "@/components/ads/FloatingStickyAd";
@@ -96,13 +95,6 @@ export default function StoryReader({ story }: StoryReaderProps) {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 2500);
   };
-
-  // Find next story for seamless continuous reading
-  const currentStoryIndex = STORIES.findIndex((s) => s.id === story.id);
-  const nextStory =
-    currentStoryIndex !== -1 && currentStoryIndex < STORIES.length - 1
-      ? STORIES[currentStoryIndex + 1]
-      : STORIES[0];
 
   // Load persisted user preferences and data on mount
   useEffect(() => {

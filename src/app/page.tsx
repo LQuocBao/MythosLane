@@ -1,21 +1,19 @@
 import { getStoriesPaged } from "@/services/db/stories";
-import { STORIES } from "@/data/stories";
 import StoryFeed from "@/components/StoryFeed";
+import type { Story } from "@/types/story";
 
-export const revalidate = 3600; // Revalidate feed hourly to save Vercel ISR writes
+export const revalidate = 3600;
 
 export default async function HomePage() {
-  let initialStories = [];
-  let hasMore = true;
+  let initialStories: Story[] = [];
+  let hasMore = false;
 
   try {
     const result = await getStoriesPaged({ page: 1, limit: 5 });
     initialStories = result.stories;
     hasMore = result.hasMore;
   } catch (err) {
-    console.warn("Falling back to static stories:", err);
-    initialStories = STORIES.slice(0, 5);
-    hasMore = STORIES.length > 5;
+    console.error("Failed to load stories for homepage:", err);
   }
 
   return (
