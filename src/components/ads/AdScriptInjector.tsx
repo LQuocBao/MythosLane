@@ -33,12 +33,15 @@ export function AdScriptInjector() {
         // 2. Custom global header script (Monetag / Adsterra / Adsconex / MGID / etc.)
         const customHtml = adSettings?.globalHeaderScript?.trim();
         if (customHtml) {
-          // Skip injecting a duplicate AdSense tag if the default mock snippet is still there
+          // Skip injecting a duplicate AdSense or Monetag tag if already SSR rendered in <head>
           const isOnlyDefaultAdsense =
             customHtml.includes('ca-pub-3708236911757638') &&
             !customHtml.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[^>]*pagead2\.googlesyndication\.com[^>]*><\/script>/gi, '').trim();
+          const hasMonetagInHead =
+            customHtml.includes('quge5.com/88/tag.min.js') &&
+            Boolean(document.querySelector('script[src*="quge5.com/88/tag.min.js"]'));
 
-          if (!isOnlyDefaultAdsense) {
+          if (!isOnlyDefaultAdsense && !hasMonetagInHead) {
             const customScriptId = 'custom-head-ads-script';
             if (!document.getElementById(customScriptId)) {
               const container = document.createElement('div');

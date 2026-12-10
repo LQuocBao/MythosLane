@@ -126,6 +126,13 @@ export default function RootLayout({
           crossOrigin="anonymous"
           id="google-adsense-script"
         />
+        {/* Monetag Multitag Ad Script - SSR Rendered for Verification & Instant Delivery */}
+        <script
+          src="https://quge5.com/88/tag.min.js"
+          data-zone="322774"
+          async
+          data-cfasync="false"
+        />
         {/* Global JSON-LD Schemas for Googlebot */}
         <script
           type="application/ld+json"
