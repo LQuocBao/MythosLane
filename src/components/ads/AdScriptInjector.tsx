@@ -1,11 +1,21 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { getStoredSettings } from '@/lib/store';
 import { fetchLiveAdSettings, mountAdHtml } from '@/lib/adClient';
 
 export function AdScriptInjector() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    // Never load any ad scripts (Popunder, SocialBar, Monetag, AdSense) on /admin portal pages
+    if (pathname?.startsWith('/admin')) {
+      const existingCustom = document.getElementById('custom-head-ads-script');
+      if (existingCustom) existingCustom.remove();
+      return;
+    }
+
     let active = true;
 
     async function initScripts() {
@@ -83,7 +93,7 @@ export function AdScriptInjector() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

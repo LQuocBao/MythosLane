@@ -126,12 +126,11 @@ export default function RootLayout({
           crossOrigin="anonymous"
           id="google-adsense-script"
         />
-        {/* Monetag Multitag Ad Script - SSR Rendered for Verification & Instant Delivery */}
+        {/* Monetag Multitag Ad Script - Loaded only on public pages (never on /admin) */}
         <script
-          src="https://quge5.com/88/tag.min.js"
-          data-zone="322774"
-          async
-          data-cfasync="false"
+          dangerouslySetInnerHTML={{
+            __html: `if(typeof window!=='undefined'&&!window.location.pathname.startsWith('/admin')){var s=document.createElement('script');s.src='https://quge5.com/88/tag.min.js';s.setAttribute('data-zone','322774');s.async=true;s.setAttribute('data-cfasync','false');document.head.appendChild(s);}`,
+          }}
         />
         {/* Global JSON-LD Schemas for Googlebot */}
         <script
