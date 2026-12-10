@@ -15,6 +15,8 @@ const SLOT_ALIASES: Record<string, string[]> = {
   'top-in-article': ['slot-header', 'header_leaderboard'],
   'pre-comments-shopping': ['slot-between-chapters', 'between_chapters'],
   'post-comments-native': ['slot-between-chapters', 'between_chapters'],
+  'sidebar-left-160x600': ['slot-sidebar-left'],
+  'sidebar-right-160x300': ['slot-sidebar-right'],
 };
 
 function resolveSlot(
@@ -26,7 +28,11 @@ function resolveSlot(
 
   const aliases =
     SLOT_ALIASES[slotId] ||
-    (slotId.includes('-p3-banner') ? ['slot-in-article', 'in_article'] : []);
+    (slotId.includes('-p1-shopping')
+      ? ['slot-p1-banner']
+      : slotId.includes('-p3-banner')
+        ? ['slot-in-article', 'in_article']
+        : []);
 
   for (const alias of aliases) {
     const found = slots.find((s) => s.id === alias || s.placement === alias);

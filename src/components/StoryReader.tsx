@@ -782,6 +782,14 @@ export default function StoryReader({ story }: StoryReaderProps) {
         />
       </main>
 
+      {/* Desktop Side-Rail Skyscraper Ads (160x600 Left & 160x300 Right) */}
+      <aside className="hidden xl:block fixed left-4 top-28 z-20 w-[160px]">
+        <DemoAdSlot slotId="sidebar-left-160x600" />
+      </aside>
+      <aside className="hidden xl:block fixed right-4 top-28 z-20 w-[160px]">
+        <DemoAdSlot slotId="sidebar-right-160x300" />
+      </aside>
+
       {/* Floating Sticky Video/Display Demo Ad */}
       <FloatingStickyAd />
 
