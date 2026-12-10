@@ -152,3 +152,9 @@ model User {
   lastActive String   @default("Just now")
   createdAt  DateTime @default(now())
 }
+
+model AdConfig {
+  id        String   @id @default("default")
+  dataJson  String
+  updatedAt DateTime @updatedAt
+}

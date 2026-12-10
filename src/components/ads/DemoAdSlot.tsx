@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { getStoredAdSettings } from '@/lib/store';
+import React, { useState, useEffect, useRef } from 'react';
+import { fetchLiveAdSettings, mountAdHtml } from '@/lib/adClient';
 
 export type DemoAdFormat = 'shopping-feed' | 'in-article-banner' | 'native-recommendations';
 
@@ -15,42 +15,38 @@ export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
   slotId,
   className,
 }) => {
-  const [enabled, setEnabled] = useState(true);
+  const [customHtml, setCustomHtml] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const settings = getStoredAdSettings();
-      if (slotId && settings?.slots) {
-        const slot = settings.slots.find(
-          (s) => s.id === slotId || s.placement === slotId
-        );
-        if (slot && slot.enabled === false) {
-          setEnabled(false);
-        }
-      }
-    } catch { }
-  }, [slotId]);
-
-  if (!enabled) return null;
-
-  // Render real custom HTML if configured in Admin settings
-  try {
-    const settings = getStoredAdSettings();
-    if (slotId && settings?.slots) {
+    let active = true;
+    fetchLiveAdSettings().then((settings) => {
+      if (!active || !slotId || !settings?.slots) return;
       const slot = settings.slots.find(
         (s) => s.id === slotId || s.placement === slotId
       );
-      if (slot?.enabled && slot.customHtml && !slot.customHtml.includes('[Advertisement Demo')) {
-        return (
-          <div
-            className={className}
-            dangerouslySetInnerHTML={{ __html: slot.customHtml }}
-          />
-        );
+      if (
+        slot?.enabled &&
+        slot.customHtml?.trim() &&
+        !slot.customHtml.includes('[Advertisement Demo')
+      ) {
+        setCustomHtml(slot.customHtml);
+      } else {
+        setCustomHtml(null);
       }
-    }
-  } catch { }
+    });
+    return () => {
+      active = false;
+    };
+  }, [slotId]);
 
-  // No demo placeholder ads displayed
-  return null;
+  useEffect(() => {
+    if (customHtml && containerRef.current) {
+      mountAdHtml(containerRef.current, customHtml);
+    }
+  }, [customHtml]);
+
+  if (!customHtml) return null;
+
+  return <div ref={containerRef} className={className} />;
 };

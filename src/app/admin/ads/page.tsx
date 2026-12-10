@@ -46,7 +46,19 @@ export default function AdminAdsPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    setAdSettings(getStoredAdSettings());
+    fetch("/api/ads")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data.settings) {
+          setAdSettings(data.settings);
+          saveAdSettings(data.settings);
+        } else {
+          setAdSettings(getStoredAdSettings());
+        }
+      })
+      .catch(() => {
+        setAdSettings(getStoredAdSettings());
+      });
   }, []);
 
   if (!adSettings) {
@@ -59,9 +71,23 @@ export default function AdminAdsPage() {
     );
   }
 
+  const persistAdSettingsToDb = async (updated: AdSettings) => {
+    saveAdSettings(updated);
+    try {
+      await fetch("/api/ads", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updated),
+      });
+    } catch (err) {
+      console.warn("Failed to persist ad settings to DB:", err);
+    }
+  };
+
   const handleToggleSlot = (slotId: string, currentStatus: boolean) => {
     const updated = toggleAdSlot(slotId, !currentStatus);
     setAdSettings(updated);
+    persistAdSettingsToDb(updated);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -69,7 +95,7 @@ export default function AdminAdsPage() {
   const handleSaveAll = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (adSettings) {
-      saveAdSettings(adSettings);
+      persistAdSettingsToDb(adSettings);
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     }
@@ -81,7 +107,7 @@ export default function AdminAdsPage() {
     );
     const updated: AdSettings = { ...adSettings, slots: updatedSlots };
     setAdSettings(updated);
-    saveAdSettings(updated);
+    persistAdSettingsToDb(updated);
     setEditingSlot(null);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
