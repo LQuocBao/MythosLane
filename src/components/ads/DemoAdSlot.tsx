@@ -11,6 +11,30 @@ interface DemoAdSlotProps {
   className?: string;
 }
 
+const SLOT_ALIASES: Record<string, string[]> = {
+  'top-in-article': ['slot-header', 'header_leaderboard'],
+  'pre-comments-shopping': ['slot-between-chapters', 'between_chapters'],
+  'post-comments-native': ['slot-between-chapters', 'between_chapters'],
+};
+
+function resolveSlot(
+  slots: NonNullable<Awaited<ReturnType<typeof fetchLiveAdSettings>>>['slots'],
+  slotId: string
+) {
+  const direct = slots.find((s) => s.id === slotId || s.placement === slotId);
+  if (direct) return direct;
+
+  const aliases =
+    SLOT_ALIASES[slotId] ||
+    (slotId.includes('-p3-banner') ? ['slot-in-article', 'in_article'] : []);
+
+  for (const alias of aliases) {
+    const found = slots.find((s) => s.id === alias || s.placement === alias);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
   slotId,
   className,
@@ -22,9 +46,7 @@ export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
     let active = true;
     fetchLiveAdSettings().then((settings) => {
       if (!active || !slotId || !settings?.slots) return;
-      const slot = settings.slots.find(
-        (s) => s.id === slotId || s.placement === slotId
-      );
+      const slot = resolveSlot(settings.slots, slotId);
       if (
         slot?.enabled &&
         slot.customHtml?.trim() &&
@@ -40,13 +62,38 @@ export const DemoAdSlot: React.FC<DemoAdSlotProps> = ({
     };
   }, [slotId]);
 
+  const isSyncIframeAd = Boolean(customHtml && customHtml.includes('atOptions'));
+
   useEffect(() => {
-    if (customHtml && containerRef.current) {
+    if (customHtml && !isSyncIframeAd && containerRef.current) {
       mountAdHtml(containerRef.current, customHtml);
     }
-  }, [customHtml]);
+  }, [customHtml, isSyncIframeAd]);
 
   if (!customHtml) return null;
 
-  return <div ref={containerRef} className={className} />;
+  // Sync iframe ad tags (e.g. Adsterra atOptions) rely on document.write(),
+  // so render inside an isolated srcDoc iframe to ensure reliable execution without global collisions.
+  if (isSyncIframeAd) {
+    const widthMatch = customHtml.match(/['"]width['"]\s*:\s*(\d+)/);
+    const heightMatch = customHtml.match(/['"]height['"]\s*:\s*(\d+)/);
+    const width = widthMatch ? Number(widthMatch[1]) : 300;
+    const height = heightMatch ? Number(heightMatch[1]) : 250;
+    const srcDoc = `<!DOCTYPE html><html><head><style>html,body{margin:0;padding:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:transparent;}</style></head><body>${customHtml}</body></html>`;
+
+    return (
+      <div className={`w-full flex justify-center overflow-x-auto ${className || ''}`}>
+        <iframe
+          title={`ad-${slotId}`}
+          srcDoc={srcDoc}
+          width={width}
+          height={height}
+          style={{ border: 0, maxWidth: '100%' }}
+          scrolling="no"
+        />
+      </div>
+    );
+  }
+
+  return <div ref={containerRef} className={`w-full flex justify-center ${className || ''}`} />;
 };
