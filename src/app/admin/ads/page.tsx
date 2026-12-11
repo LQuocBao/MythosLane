@@ -31,7 +31,6 @@ import {
   FileCode,
   ExternalLink,
   RefreshCw,
-  Upload,
 } from "lucide-react";
 import clsx from "clsx";
 
@@ -56,69 +55,11 @@ interface LiveStatsResponse {
     revenue: number;
     placements: LivePlacementStat[];
   };
-  monetag: {
-    impressions: number;
-    clicks: number;
-    revenue: number;
-    updatedAt: string;
-    source: "csv" | "manual";
-  };
   combined: {
     impressions: number;
     clicks: number;
     ctr: number;
     revenue: number;
-  };
-}
-
-function parseMonetagCsv(csvText: string): { impressions: number; clicks: number; revenue: number } | null {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (lines.length < 2) return null;
-
-  const sep = lines[0].includes(";") ? ";" : ",";
-  const splitRow = (row: string) =>
-    row.split(sep).map((cell) => cell.replace(/^"|"$/g, "").trim());
-
-  const headers = splitRow(lines[0]).map((h) => h.toLowerCase());
-  const impIdx = headers.findIndex((h) => h.includes("impression"));
-  const clickIdx = headers.findIndex((h) => h.includes("click"));
-  const revIdx = headers.findIndex(
-    (h) => h.includes("profit") || h.includes("revenue") || h.includes("earning") || h.includes("money")
-  );
-
-  if (impIdx === -1 && revIdx === -1) return null;
-
-  let impressions = 0;
-  let clicks = 0;
-  let revenue = 0;
-
-  for (let i = 1; i < lines.length; i++) {
-    const cols = splitRow(lines[i]);
-    if (cols.length < 2) continue;
-    // Skip summary/total row if present to avoid double counting
-    if (cols[0].toLowerCase().includes("total")) continue;
-
-    if (impIdx !== -1) {
-      const val = Number(cols[impIdx].replace(/[^0-9.-]/g, ""));
-      if (!Number.isNaN(val)) impressions += val;
-    }
-    if (clickIdx !== -1) {
-      const val = Number(cols[clickIdx].replace(/[^0-9.-]/g, ""));
-      if (!Number.isNaN(val)) clicks += val;
-    }
-    if (revIdx !== -1) {
-      const val = Number(cols[revIdx].replace(/[^0-9.-]/g, ""));
-      if (!Number.isNaN(val)) revenue += val;
-    }
-  }
-
-  return {
-    impressions: Math.round(impressions),
-    clicks: Math.round(clicks),
-    revenue: Math.round(revenue * 1000) / 1000,
   };
 }
 
@@ -135,10 +76,6 @@ export default function AdminAdsPage() {
   const [saved, setSaved] = useState(false);
   const [liveStats, setLiveStats] = useState<LiveStatsResponse | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
-  const [monetagImp, setMonetagImp] = useState("0");
-  const [monetagClicks, setMonetagClicks] = useState("0");
-  const [monetagRev, setMonetagRev] = useState("0");
-  const [monetagSaving, setMonetagSaving] = useState(false);
 
   const loadLiveStats = async () => {
     setStatsLoading(true);
@@ -148,11 +85,6 @@ export default function AdminAdsPage() {
         const data = await res.json();
         if (data?.success) {
           setLiveStats(data);
-          if (data.monetag) {
-            setMonetagImp(String(data.monetag.impressions || 0));
-            setMonetagClicks(String(data.monetag.clicks || 0));
-            setMonetagRev(String(data.monetag.revenue || 0));
-          }
         }
       }
     } catch {
@@ -231,43 +163,7 @@ export default function AdminAdsPage() {
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const handleSaveMonetagStats = async (
-    stats: { impressions: number; clicks: number; revenue: number; source: "csv" | "manual" }
-  ) => {
-    setMonetagSaving(true);
-    try {
-      const res = await fetch("/api/ads/stats", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ monetagStats: stats }),
-      });
-      if (res.ok) {
-        await loadLiveStats();
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2500);
-      }
-    } finally {
-      setMonetagSaving(false);
-    }
-  };
-
-  const handleMonetagCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const text = await file.text();
-    const parsed = parseMonetagCsv(text);
-    if (parsed) {
-      setMonetagImp(String(parsed.impressions));
-      setMonetagClicks(String(parsed.clicks));
-      setMonetagRev(String(parsed.revenue));
-      await handleSaveMonetagStats({ ...parsed, source: "csv" });
-    } else {
-      alert("Could not recognize Impressions/Profit columns in this CSV file. Please enter the numbers manually.");
-    }
-    e.target.value = "";
-  };
-
-  // Live combined totals from Adsterra API + Monetag snapshot
+  // Live totals from Adsterra API
   const totalRevenue = liveStats?.combined.revenue ?? 0;
   const totalImpressions = liveStats?.combined.impressions ?? 0;
   const totalClicks = liveStats?.combined.clicks ?? 0;
@@ -303,7 +199,7 @@ export default function AdminAdsPage() {
               ${totalRevenue.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} <span className="text-xs font-normal text-haven-text-muted">USD</span>
             </p>
             <p className="text-[11px] text-emerald-700 font-medium">
-              Adsterra: ${(liveStats?.adsterra.revenue ?? 0).toFixed(3)} • Monetag: ${(liveStats?.monetag.revenue ?? 0).toFixed(3)}
+              Adsterra Live API (30-day real-time)
             </p>
           </div>
 
@@ -411,90 +307,6 @@ export default function AdminAdsPage() {
                 <RefreshCw size={14} className={statsLoading ? "animate-spin" : ""} />
                 <span>{statsLoading ? "Syncing..." : "Sync Live Stats"}</span>
               </Button>
-            </div>
-
-            {/* Monetag Revenue Tracker (CSV Import or Quick Update) */}
-            <div className="bg-haven-surface border border-haven-border rounded-haven-lg p-4 shadow-haven-xs space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-xs font-bold text-haven-primary uppercase tracking-wider flex items-center gap-2">
-                    <span>Monetag Revenue Tracker</span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 normal-case">
-                      CSV Import / Quick Sync
-                    </span>
-                  </h4>
-                  <p className="text-[11px] text-haven-text-muted mt-0.5">
-                    Monetag Free does not provide a live API. Export CSV from Monetag Statistics or enter totals below to combine with Adsterra API revenue.
-                  </p>
-                </div>
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-haven-md border border-haven-border bg-haven-muted hover:bg-haven-muted/80 text-xs font-bold text-haven-primary cursor-pointer shrink-0">
-                  <Upload size={13} />
-                  <span>Import Monetag CSV</span>
-                  <input
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={handleMonetagCsvUpload}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-haven-text-muted mb-1">
-                    Monetag Impressions
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={monetagImp}
-                    onChange={(e) => setMonetagImp(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-haven-md border border-haven-border bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-haven-text-muted mb-1">
-                    Monetag Clicks
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={monetagClicks}
-                    onChange={(e) => setMonetagClicks(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-haven-md border border-haven-border bg-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-haven-text-muted mb-1">
-                    Monetag Profit ($ USD)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.001"
-                    value={monetagRev}
-                    onChange={(e) => setMonetagRev(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-haven-md border border-haven-border bg-white"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={monetagSaving}
-                  onClick={() =>
-                    handleSaveMonetagStats({
-                      impressions: Number(monetagImp) || 0,
-                      clicks: Number(monetagClicks) || 0,
-                      revenue: Number(monetagRev) || 0,
-                      source: "manual",
-                    })
-                  }
-                  className="cursor-pointer py-2"
-                >
-                  <Save size={13} />
-                  <span>{monetagSaving ? "Saving..." : "Save Monetag"}</span>
-                </Button>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4">

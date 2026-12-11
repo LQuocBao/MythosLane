@@ -128,18 +128,9 @@ export async function GET(request: NextRequest) {
       { impressions: 0, clicks: 0, revenue: 0 }
     );
 
-    const monetag: MonetagStatsSnapshot = settings.monetagStats || {
-      impressions: 0,
-      clicks: 0,
-      revenue: 0,
-      updatedAt: "",
-      source: "manual",
-    };
-
-    const totalImpressions = adsterraTotals.impressions + (monetag.impressions || 0);
-    const totalClicks = adsterraTotals.clicks + (monetag.clicks || 0);
-    const totalRevenue =
-      Math.round((adsterraTotals.revenue + (monetag.revenue || 0)) * 1000) / 1000;
+    const totalImpressions = adsterraTotals.impressions;
+    const totalClicks = adsterraTotals.clicks;
+    const totalRevenue = Math.round(adsterraTotals.revenue * 1000) / 1000;
     const avgCtr =
       totalImpressions > 0
         ? Math.round((totalClicks / totalImpressions) * 10000) / 100
@@ -153,11 +144,10 @@ export async function GET(request: NextRequest) {
         error: adsterraError,
         lastUpdated,
         ...adsterraTotals,
-        revenue: Math.round(adsterraTotals.revenue * 1000) / 1000,
+        revenue: totalRevenue,
         placements: adsterraPlacements,
         daily: adsterraDaily,
       },
-      monetag,
       combined: {
         impressions: totalImpressions,
         clicks: totalClicks,
