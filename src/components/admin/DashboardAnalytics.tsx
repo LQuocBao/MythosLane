@@ -20,13 +20,18 @@ export const DashboardAnalytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'month' | 'year'>('30d');
   const [stories, setStories] = useState<Story[]>([]);
   const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
+  const [liveAdTotals, setLiveAdTotals] = useState<{ revenue: number; impressions: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/stories?limit=100');
-      if (res.ok) {
-        const data = await res.json();
+      const [storiesRes, statsRes] = await Promise.all([
+        fetch('/api/stories?limit=100'),
+        fetch('/api/ads/stats?days=30'),
+      ]);
+
+      if (storiesRes.ok) {
+        const data = await storiesRes.json();
         if (data.stories && Array.isArray(data.stories)) {
           setStories(data.stories);
         } else {
@@ -34,6 +39,16 @@ export const DashboardAnalytics: React.FC = () => {
         }
       } else {
         setStories(getStoredStories());
+      }
+
+      if (statsRes.ok) {
+        const statsJson = await statsRes.json();
+        if (statsJson?.success && statsJson.combined) {
+          setLiveAdTotals({
+            revenue: Number(statsJson.combined.revenue || 0),
+            impressions: Number(statsJson.combined.impressions || 0),
+          });
+        }
       }
     } catch {
       setStories(getStoredStories());
@@ -57,8 +72,12 @@ export const DashboardAnalytics: React.FC = () => {
   }, []);
 
   const totalViews = stories.reduce((sum, s) => sum + (s.viewsCount || 0), 0);
-  const totalRevenue = adSettings?.slots.reduce((sum, s) => sum + (s.revenue || 0), 0) || 0;
-  const totalImpressions = adSettings?.slots.reduce((sum, s) => sum + (s.impressions || 0), 0) || 0;
+  const totalRevenue =
+    liveAdTotals?.revenue ??
+    (adSettings?.slots.reduce((sum, s) => sum + (s.revenue || 0), 0) || 0);
+  const totalImpressions =
+    liveAdTotals?.impressions ??
+    (adSettings?.slots.reduce((sum, s) => sum + (s.impressions || 0), 0) || 0);
   const activeReadersEst = totalViews > 0 ? Math.max(1, Math.round(totalViews * 0.08)) : 0;
   const avgReadsPerUser = activeReadersEst > 0 ? (totalViews / activeReadersEst).toFixed(1) : '0';
 

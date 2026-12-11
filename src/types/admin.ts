@@ -86,10 +86,20 @@ export interface AdSlotConfig {
   revenue?: number;
 }
 
+export interface MonetagStatsSnapshot {
+  impressions: number;
+  clicks: number;
+  revenue: number;
+  updatedAt: string;
+  source: "csv" | "manual";
+}
+
 export interface AdSettings {
   adsenseClientId: string;
   enableAutoAds: boolean;
   adsTxtContent: string;
   globalHeaderScript: string;
   slots: AdSlotConfig[];
+  adsterraApiToken?: string;
+  monetagStats?: MonetagStatsSnapshot;
 }

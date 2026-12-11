@@ -4,8 +4,10 @@ import { getAdSettingsFromDb, saveAdSettingsInDb } from "@/services/db/ads";
 export async function GET() {
   try {
     const settings = await getAdSettingsFromDb();
+    // Strip private API token before returning public ad settings
+    const { adsterraApiToken: _token, ...publicSettings } = settings;
     return NextResponse.json(
-      { success: true, settings },
+      { success: true, settings: publicSettings },
       {
         headers: {
           "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
@@ -32,8 +34,14 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       );
     }
-    const updated = await saveAdSettingsInDb(body);
-    return NextResponse.json({ success: true, settings: updated });
+    const existing = await getAdSettingsFromDb();
+    const updated = await saveAdSettingsInDb({
+      ...body,
+      adsterraApiToken: body.adsterraApiToken ?? existing.adsterraApiToken,
+      monetagStats: body.monetagStats ?? existing.monetagStats,
+    });
+    const { adsterraApiToken: _token, ...publicSettings } = updated;
+    return NextResponse.json({ success: true, settings: publicSettings });
   } catch (error: unknown) {
     return NextResponse.json(
       {
