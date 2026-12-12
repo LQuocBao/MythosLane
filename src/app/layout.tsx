@@ -126,10 +126,10 @@ export default function RootLayout({
           crossOrigin="anonymous"
           id="google-adsense-script"
         />
-        {/* Monetag Multitag Ad Script - Loaded only on public pages (never on /admin) */}
+        {/* Monetag In-Page Push Ad Script - Loaded only on public pages (never on /admin) */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(typeof window!=='undefined'&&!window.location.pathname.startsWith('/admin')){var s=document.createElement('script');s.src='https://quge5.com/88/tag.min.js';s.setAttribute('data-zone','322774');s.async=true;s.setAttribute('data-cfasync','false');document.head.appendChild(s);}`,
+            __html: `if(typeof window!=='undefined'&&!window.location.pathname.startsWith('/admin')){(function(s){s.dataset.zone='12475458';s.src='https://nap5k.com/tag.min.js';})([document.documentElement,document.body].filter(Boolean).pop().appendChild(document.createElement('script')))}`,
           }}
         />
         {/* Global JSON-LD Schemas for Googlebot */}
