@@ -19,6 +19,7 @@ import { AdSettings } from '@/types/admin';
 export const DashboardAnalytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState<'7d' | '30d' | 'month' | 'year'>('30d');
   const [stories, setStories] = useState<Story[]>([]);
+  const [totalStoriesCount, setTotalStoriesCount] = useState<number>(0);
   const [adSettings, setAdSettings] = useState<AdSettings | null>(null);
   const [liveAdTotals, setLiveAdTotals] = useState<{ revenue: number; impressions: number } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,11 +35,16 @@ export const DashboardAnalytics: React.FC = () => {
         const data = await storiesRes.json();
         if (data.stories && Array.isArray(data.stories)) {
           setStories(data.stories);
+          setTotalStoriesCount(typeof data.total === 'number' ? data.total : data.stories.length);
         } else {
-          setStories(getStoredStories());
+          const fallback = getStoredStories();
+          setStories(fallback);
+          setTotalStoriesCount(fallback.length);
         }
       } else {
-        setStories(getStoredStories());
+        const fallback = getStoredStories();
+        setStories(fallback);
+        setTotalStoriesCount(fallback.length);
       }
 
       if (statsRes.ok) {
@@ -270,12 +276,12 @@ export const DashboardAnalytics: React.FC = () => {
             <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
               ${totalRevenue.toFixed(2)}
             </h3>
-            <span className="text-[10px] font-medium text-haven-text-muted">AUD</span>
+            <span className="text-[10px] font-medium text-haven-text-muted">USD</span>
           </div>
-          <p className="text-[10px] text-emerald-700 font-semibold truncate">Google AdSense Sync</p>
+          <p className="text-[10px] text-emerald-700 font-semibold truncate">Adsterra Live API</p>
         </div>
 
-        {/* Page RPM (AdSense Standard: Revenue per 1,000 page views) */}
+        {/* Page RPM (Revenue per 1,000 page views) */}
         <div className="bg-haven-surface border border-emerald-300/80 bg-emerald-50/20 rounded-haven-lg p-4 shadow-haven-sm space-y-1.5 relative overflow-hidden group hover:border-emerald-500 transition-haven">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Page RPM</span>
@@ -287,9 +293,9 @@ export const DashboardAnalytics: React.FC = () => {
             <h3 className="text-xl font-extrabold text-emerald-900 tracking-tight">
               ${pageRpm}
             </h3>
-            <span className="text-[10px] font-medium text-emerald-700">AUD / 1k</span>
+            <span className="text-[10px] font-medium text-emerald-700">USD / 1k</span>
           </div>
-          <p className="text-[10px] text-emerald-700 font-bold truncate">AdSense: Rev / 1k Views</p>
+          <p className="text-[10px] text-emerald-700 font-bold truncate">Adsterra: Rev / 1k Views</p>
         </div>
 
         {/* Ad Impressions */}
@@ -315,9 +321,9 @@ export const DashboardAnalytics: React.FC = () => {
             </div>
           </div>
           <h3 className="text-xl font-extrabold text-haven-primary tracking-tight">
-            {stories.length}
+            {totalStoriesCount || stories.length}
           </h3>
-          <p className="text-[10px] text-haven-text-muted font-semibold truncate">Active Sagas</p>
+          <p className="text-[10px] text-haven-text-muted font-semibold truncate">Total Stories</p>
         </div>
       </div>
 
