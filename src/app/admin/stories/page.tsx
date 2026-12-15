@@ -114,14 +114,20 @@ export default function AdminStoriesPage() {
       sortValue: (story) => story.title,
       render: (story) => (
         <div className="flex items-center gap-3">
-          <div className="relative w-12 h-14 rounded-haven-sm overflow-hidden bg-haven-muted shrink-0 border border-haven-border">
-            <Image
-              src={story.coverImage}
-              alt={story.coverImageAlt || story.title}
-              fill
-              className="object-cover"
-              sizes="48px"
-            />
+          <div className="relative w-12 h-14 rounded-haven-sm overflow-hidden bg-haven-muted shrink-0 border border-haven-border flex items-center justify-center">
+            {story.coverImage ? (
+              <Image
+                src={story.coverImage}
+                alt={story.coverImageAlt || story.title}
+                fill
+                className="object-cover"
+                sizes="48px"
+              />
+            ) : (
+              <span className="text-[9px] font-bold text-haven-text-muted uppercase">
+                No Img
+              </span>
+            )}
           </div>
           <div className="min-w-0 max-w-sm">
             <h4 className="font-bold text-xs sm:text-sm text-haven-primary truncate leading-snug">

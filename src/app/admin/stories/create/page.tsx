@@ -78,6 +78,7 @@ function StoryFormContent() {
   const [contentHtml, setContentHtml] = useState("");
 
   const [saved, setSaved] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [wordCount, setWordCount] = useState(0);
   const [imageOrientation, setImageOrientation] = useState<"landscape" | "portrait">("landscape");
   const [compressedSizeKB, setCompressedSizeKB] = useState<number | null>(null);
@@ -235,39 +236,59 @@ function StoryFormContent() {
     }
   };
 
-  // Image Upload handler with auto-compression
+  // Image Upload handler with auto-compression & safe loading state
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      try {
-        // Auto-detect orientation from image dimensions
-        const detectOrientation = (): Promise<"landscape" | "portrait"> =>
-          new Promise((res) => {
-            const url = URL.createObjectURL(file);
-            const img = new window.Image();
-            img.onload = () => {
-              res(img.naturalHeight > img.naturalWidth ? "portrait" : "landscape");
-              URL.revokeObjectURL(url);
-            };
-            img.onerror = () => res("landscape");
-            img.src = url;
-          });
-        const detectedOrientation = await detectOrientation();
-        setImageOrientation(detectedOrientation);
+    if (!file) return;
 
-        const compressed = await compressImage(file);
+    setIsUploadingImage(true);
+    try {
+      // Auto-detect orientation from image dimensions
+      const detectOrientation = (): Promise<"landscape" | "portrait"> =>
+        new Promise((res) => {
+          const url = URL.createObjectURL(file);
+          const img = new window.Image();
+          img.onload = () => {
+            res(img.naturalHeight > img.naturalWidth ? "portrait" : "landscape");
+            URL.revokeObjectURL(url);
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            res("landscape");
+          };
+          img.src = url;
+        });
+      const detectedOrientation = await detectOrientation();
+      setImageOrientation(detectedOrientation);
 
-        // Calculate compressed size
-        const base64 = compressed.substring(compressed.indexOf(",") + 1);
-        const bytes = Math.round((base64.length * 3) / 4);
-        setCompressedSizeKB(Math.round(bytes / 1024));
-
-        // Upload compressed image to server disk (/uploads/...) when available
-        const uploadedUrl = await uploadCompressedImage(compressed, "story");
-        setFeaturedImageUrl(uploadedUrl);
-      } catch (err) {
-        console.error("Image compression error:", err);
+      const compressed = await compressImage(file);
+      if (!compressed || !compressed.startsWith("data:image")) {
+        showToast({
+          type: "error",
+          title: "Image Processing Failed",
+          message: "Could not read this image file. Please try a standard JPG, PNG, or WebP image.",
+        });
+        return;
       }
+
+      // Calculate compressed size
+      const base64 = compressed.substring(compressed.indexOf(",") + 1);
+      const bytes = Math.round((base64.length * 3) / 4);
+      setCompressedSizeKB(Math.round(bytes / 1024));
+
+      // Upload compressed image to server disk (/uploads/...) when available
+      const uploadedUrl = await uploadCompressedImage(compressed, "story");
+      setFeaturedImageUrl(uploadedUrl);
+    } catch (err) {
+      console.error("Image compression error:", err);
+      showToast({
+        type: "error",
+        title: "Image Upload Error",
+        message: "Failed to upload cover image. Please try again.",
+      });
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = "";
     }
   };
 
@@ -284,6 +305,15 @@ function StoryFormContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isUploadingImage) {
+      showToast({
+        type: "warning",
+        title: "Image Still Uploading",
+        message: "Please wait a moment for the cover image to finish uploading.",
+      });
+      return;
+    }
+
     if (!title.trim()) {
       showToast({
         type: "warning",
@@ -471,11 +501,12 @@ function StoryFormContent() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={isUploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex-1 py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="flex-1 py-2 px-3 border border-dashed border-[#94a3b8] rounded-md bg-white hover:bg-neutral-50 text-xs font-medium text-[#475569] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                   >
                     <Upload size={14} className="text-[#64748b]" />
-                    <span>Upload local file</span>
+                    <span>{isUploadingImage ? "Uploading image..." : "Upload local file"}</span>
                   </button>
 
                   {/* Orientation toggle */}
