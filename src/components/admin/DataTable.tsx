@@ -9,6 +9,7 @@ export interface Column<T> {
   header: string;
   render?: (row: T) => React.ReactNode;
   className?: string;
+  align?: 'left' | 'center' | 'right';
   hideOnMobile?: boolean;
   sortable?: boolean;
   sortValue?: (row: T) => string | number | boolean;
@@ -46,10 +47,7 @@ export function DataTable<T>({
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
-  // Reset to page 1 if data length changes
-  useEffect(() => {
-    setInternalPage(1);
-  }, [data.length]);
+  // Keep current page when data changes; activePage below clamps to effectiveTotalPages.
 
   // Handle column sort toggle
   const handleSort = (key: string, isSortable?: boolean) => {
@@ -115,14 +113,13 @@ export function DataTable<T>({
   }
 
   // Determine pagination parameters
-  const isControlled = typeof onPageChange === 'function';
+  const isControlled = typeof onPageChange === 'function' && typeof totalPages === 'number';
   const effectiveTotalPages = isControlled
     ? totalPages || 1
     : Math.max(1, Math.ceil(sortedData.length / itemsPerPage));
 
-  const activePage = isControlled
-    ? currentPage || 1
-    : Math.min(internalPage, effectiveTotalPages);
+  const rawPage = currentPage ?? internalPage;
+  const activePage = Math.min(Math.max(1, rawPage), effectiveTotalPages);
 
   // Slice sorted data for display (7 items per page by default)
   const displayData = isControlled
@@ -136,9 +133,10 @@ export function DataTable<T>({
 
   const handlePageSelect = (newPage: number) => {
     if (newPage < 1 || newPage > effectiveTotalPages) return;
-    if (isControlled) {
-      onPageChange!(newPage);
-    } else {
+    if (typeof onPageChange === 'function') {
+      onPageChange(newPage);
+    }
+    if (currentPage === undefined) {
       setInternalPage(newPage);
     }
   };
@@ -176,12 +174,20 @@ export function DataTable<T>({
                     className={clsx(
                       'py-3.5 px-4 select-none transition-haven',
                       canSort && 'cursor-pointer hover:bg-haven-muted/90',
+                      col.align === 'center' && 'text-center',
+                      col.align === 'right' && 'text-right',
                       col.hideOnMobile && 'hidden md:table-cell',
                       col.className
                     )}
                     title={canSort ? `Sort by ${col.header}` : undefined}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div
+                      className={clsx(
+                        'flex items-center gap-1.5',
+                        col.align === 'center' && 'justify-center',
+                        col.align === 'right' && 'justify-end'
+                      )}
+                    >
                       <span>{col.header}</span>
                       {canSort && (
                         <span className="text-haven-text-muted shrink-0">
@@ -214,6 +220,8 @@ export function DataTable<T>({
                     key={col.key}
                     className={clsx(
                       'py-3.5 px-4 text-haven-text align-middle',
+                      col.align === 'center' && 'text-center',
+                      col.align === 'right' && 'text-right',
                       col.hideOnMobile && 'hidden md:table-cell',
                       col.className
                     )}

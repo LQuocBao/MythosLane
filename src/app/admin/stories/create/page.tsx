@@ -72,6 +72,7 @@ function StoryFormContent() {
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("drama");
+  const [isFeatured, setIsFeatured] = useState(false);
   const [tags, setTags] = useState("");
   const [prevChapter, setPrevChapter] = useState("");
   const [nextChapter, setNextChapter] = useState("");
@@ -183,6 +184,7 @@ function StoryFormContent() {
         setTitle(found.title);
         setSlug(found.slug);
         setSelectedCategory(found.categorySlug);
+        setIsFeatured(Boolean(found.featured));
         setTags(found.tags ? found.tags.join(", ") : "");
         setFeaturedImageUrl(found.coverImage);
         if (found.prevChapter?.slug) setPrevChapter(found.prevChapter.slug);
@@ -314,6 +316,15 @@ function StoryFormContent() {
       return;
     }
 
+    if (!featuredImageUrl.trim()) {
+      showToast({
+        type: "warning",
+        title: "Cover Image Required",
+        message: "Please upload or paste a cover image before saving this story.",
+      });
+      return;
+    }
+
     if (!title.trim()) {
       showToast({
         type: "warning",
@@ -324,10 +335,19 @@ function StoryFormContent() {
     }
 
     // Ensure cover image is lightweight and stored as a file URL when supported
-    let finalCoverImage = featuredImageUrl;
-    if (featuredImageUrl.startsWith("data:image")) {
-      const compressed = await compressImage(featuredImageUrl);
+    let finalCoverImage = featuredImageUrl.trim();
+    if (finalCoverImage.startsWith("data:image")) {
+      const compressed = await compressImage(finalCoverImage);
       finalCoverImage = await uploadCompressedImage(compressed, "story");
+    }
+
+    if (!finalCoverImage || !finalCoverImage.trim()) {
+      showToast({
+        type: "error",
+        title: "Cover Image Required",
+        message: "Cover image could not be processed. Please upload or paste a valid image.",
+      });
+      return;
     }
 
     const paragraphs = extractParagraphs(contentHtml);
@@ -376,6 +396,7 @@ function StoryFormContent() {
       viewsCount: existingStory?.viewsCount || 0,
       likesCount: existingStory?.likesCount || 0,
       sharesCount: existingStory?.sharesCount || 0,
+      featured: isFeatured,
       author: existingStory?.author || {
         name: "Editorial Staff",
         avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120",
@@ -470,15 +491,16 @@ function StoryFormContent() {
             {/* Left: Featured Image Box */}
             <div className="lg:col-span-5 space-y-2">
               <label className="block text-xs font-semibold text-[#1e293b]">
-                Featured Image
+                Featured Image <span className="text-red-500">*</span>
               </label>
 
               <div className="bg-[#f8f9fa] border border-[#d8dce2] rounded-lg p-3.5 space-y-2.5">
                 <input
                   type="text"
+                  required
                   value={featuredImageUrl}
                   onChange={(e) => setFeaturedImageUrl(e.target.value)}
-                  placeholder="Paste image URL here"
+                  placeholder="Paste image URL here (required)"
                   className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
 
@@ -627,6 +649,21 @@ function StoryFormContent() {
                 </div>
 
                 <div>
+                  <label className="block text-xs font-semibold text-[#1e293b] mb-1.5">
+                    Status
+                  </label>
+                  <select
+                    value={isFeatured ? "featured" : "published"}
+                    onChange={(e) => setIsFeatured(e.target.value === "featured")}
+                    className="w-full bg-white border border-[#cbd5e1] rounded-md px-3 py-2 text-xs text-[#1e293b] focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="published">Published (Standard)</option>
+                    <option value="featured">Featured (Highlighted)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-xs font-semibold text-[#1e293b]">
                       Tags (Optional)
@@ -662,7 +699,6 @@ function StoryFormContent() {
                     ))}
                   </div>
                 </div>
-              </div>
 
               {/* Chapter Sequencing Connections */}
               <div className="pt-2 border-t border-[#e2e8f0]">

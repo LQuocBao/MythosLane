@@ -39,6 +39,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (typeof body.coverImage !== "string" || !body.coverImage.trim()) {
+      return NextResponse.json(
+        { success: false, error: "Cover image is required" },
+        { status: 400 }
+      );
+    }
+
     const story = await createStoryInDb(body);
     return NextResponse.json({ success: true, story }, { status: 201 });
   } catch (error: any) {

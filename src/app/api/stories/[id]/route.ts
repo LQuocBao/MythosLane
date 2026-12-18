@@ -38,6 +38,15 @@ export async function PUT(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params;
     const body = await request.json();
+    if (
+      body.coverImage !== undefined &&
+      (typeof body.coverImage !== "string" || !body.coverImage.trim())
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Cover image is required" },
+        { status: 400 }
+      );
+    }
     const updated = await updateStoryInDb(id, body);
     return NextResponse.json({ success: true, story: updated });
   } catch (error: any) {

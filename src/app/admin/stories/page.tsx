@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Story } from "@/types/story";
-import { getStoredStories, deleteStory, getStoredCategories } from "@/lib/store";
+import { getStoredStories, deleteStory, saveStory, getStoredCategories } from "@/lib/store";
 import { AdminCategory } from "@/types/admin";
 import { Plus, Search, Edit3, Trash2, Eye, Link2, Check } from "lucide-react";
 import { showToast } from "@/components/ui/Toast";
@@ -24,9 +24,38 @@ export default function AdminStoriesPage() {
   const [typeFilter, setTypeFilter] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Story | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [togglingStatusId, setTogglingStatusId] = useState<string | null>(null);
+
+  const handlePageChange = (page: number) => {
+    const safePage = Math.max(1, page);
+    setCurrentPage(safePage);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("admin_stories_page", String(safePage));
+      } catch { }
+      const url = new URL(window.location.href);
+      if (safePage > 1) {
+        url.searchParams.set("page", String(safePage));
+      } else {
+        url.searchParams.delete("page");
+      }
+      window.history.replaceState(null, "", url.toString());
+    }
+  };
 
   // Load from store & database on mount
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const urlPage = parseInt(params.get("page") || "", 10);
+      const savedPage = parseInt(sessionStorage.getItem("admin_stories_page") || "", 10);
+      const initial = !isNaN(urlPage) && urlPage > 0 ? urlPage : !isNaN(savedPage) && savedPage > 0 ? savedPage : 1;
+      if (initial > 1) {
+        setCurrentPage(initial);
+      }
+    }
+
     const local = getStoredStories();
     setStories(local);
     const storedCats = getStoredCategories();
@@ -75,6 +104,40 @@ export default function AdminStoriesPage() {
     }
     return true;
   });
+
+  const handleToggleStatus = async (story: Story) => {
+    if (togglingStatusId) return;
+    const nextFeatured = !story.featured;
+    setTogglingStatusId(story.id);
+    const updatedStory: Story = { ...story, featured: nextFeatured };
+
+    setStories((prev) => prev.map((s) => (s.id === story.id ? updatedStory : s)));
+    saveStory(updatedStory);
+
+    try {
+      const res = await fetch(`/api/stories/${story.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ featured: nextFeatured }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      showToast({
+        type: "success",
+        title: "Status Updated",
+        message: `"${story.title}" is now ${nextFeatured ? "Featured" : "Published"}.`,
+      });
+    } catch {
+      setStories((prev) => prev.map((s) => (s.id === story.id ? story : s)));
+      saveStory(story);
+      showToast({
+        type: "error",
+        title: "Update Failed",
+        message: "Could not update story status. Please try again.",
+      });
+    } finally {
+      setTogglingStatusId(null);
+    }
+  };
 
   const handleDelete = async () => {
     if (deleteTarget) {
@@ -168,6 +231,7 @@ export default function AdminStoriesPage() {
     {
       key: "parts",
       header: "Length",
+      align: "center",
       sortValue: (story) => story.parts?.length || 1,
       render: (story) => (
         <div>
@@ -180,6 +244,7 @@ export default function AdminStoriesPage() {
     {
       key: "viewsCount",
       header: "Engagement",
+      align: "center",
       hideOnMobile: true,
       sortValue: (story) => story.viewsCount || 0,
       render: (story) => (
@@ -196,16 +261,26 @@ export default function AdminStoriesPage() {
     {
       key: "status",
       header: "Status",
+      align: "center",
       sortValue: (story) => (story.featured ? "Featured" : "Published"),
       render: (story) => (
-        <Badge variant={story.featured ? "accent" : "success"} size="sm">
-          {story.featured ? "Featured" : "Published"}
-        </Badge>
+        <button
+          type="button"
+          onClick={() => handleToggleStatus(story)}
+          disabled={togglingStatusId === story.id}
+          title="Click to switch between Published and Featured"
+          className="inline-flex items-center cursor-pointer hover:opacity-80 transition disabled:opacity-50"
+        >
+          <Badge variant={story.featured ? "accent" : "success"} size="sm">
+            {story.featured ? "Featured" : "Published"}
+          </Badge>
+        </button>
       ),
     },
     {
       key: "publishedDate",
       header: "Published",
+      align: "center",
       hideOnMobile: true,
       sortValue: (story) => story.publishedIso || story.publishedDate,
       render: (story) => (
@@ -229,13 +304,19 @@ export default function AdminStoriesPage() {
               <Input
                 placeholder="Search by title or category..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  handlePageChange(1);
+                }}
                 icon={<Search size={15} />}
               />
             </div>
             <select
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={(e) => {
+                setCategoryFilter(e.target.value);
+                handlePageChange(1);
+              }}
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Categories</option>
@@ -247,7 +328,10 @@ export default function AdminStoriesPage() {
             </select>
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                handlePageChange(1);
+              }}
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Statuses</option>
@@ -256,7 +340,10 @@ export default function AdminStoriesPage() {
             </select>
             <select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={(e) => {
+                setTypeFilter(e.target.value);
+                handlePageChange(1);
+              }}
               className="bg-haven-muted border border-haven-border rounded-haven-md px-3 py-2 text-xs text-haven-text focus:outline-none focus:border-haven-primary cursor-pointer"
             >
               <option value="">All Formats</option>
@@ -278,6 +365,8 @@ export default function AdminStoriesPage() {
           columns={columns}
           data={filteredStories}
           keyExtractor={(s) => s.id}
+          currentPage={currentPage}
+          onPageChange={handlePageChange}
           actions={(story) => (
             <div className="flex items-center justify-end gap-1.5">
               {/* Copy Link */}

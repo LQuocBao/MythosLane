@@ -454,10 +454,10 @@ export const DashboardAnalytics: React.FC = () => {
             <thead>
               <tr className="bg-haven-muted/60 border-b border-haven-border text-[10px] uppercase font-bold text-haven-primary tracking-wider">
                 <th className="py-3 px-4">Story & Author</th>
-                <th className="py-3 px-4">Page Views</th>
-                <th className="py-3 px-4">Est. Impressions</th>
-                <th className="py-3 px-4">Page RPM</th>
-                <th className="py-3 px-4 text-right">Est. Ad Revenue</th>
+                <th className="py-3 px-4 text-center">Page Views</th>
+                <th className="py-3 px-4 text-center">Est. Impressions</th>
+                <th className="py-3 px-4 text-center">Page RPM</th>
+                <th className="py-3 px-4 text-center">Est. Ad Revenue</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-haven-border/60">
@@ -474,10 +474,10 @@ export const DashboardAnalytics: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-medium text-haven-text">{story.views}</td>
-                  <td className="py-3 px-4 text-haven-text-muted">{story.impressions}</td>
-                  <td className="py-3 px-4 font-bold text-emerald-800 bg-emerald-50/50 rounded">{story.rpm}</td>
-                  <td className="py-3 px-4 text-right font-extrabold text-emerald-700">{story.revenue}</td>
+                  <td className="py-3 px-4 text-center tabular-nums font-medium text-haven-text">{story.views}</td>
+                  <td className="py-3 px-4 text-center tabular-nums text-haven-text-muted">{story.impressions}</td>
+                  <td className="py-3 px-4 text-center tabular-nums font-bold text-emerald-800 bg-emerald-50/50 rounded">{story.rpm}</td>
+                  <td className="py-3 px-4 text-center tabular-nums font-extrabold text-emerald-700">{story.revenue}</td>
                 </tr>
               ))}
             </tbody>
